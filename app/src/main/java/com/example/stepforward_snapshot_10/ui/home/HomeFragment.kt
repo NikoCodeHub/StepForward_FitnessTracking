@@ -1,6 +1,7 @@
 package com.example.stepforward_snapshot_10.ui.home
 
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -8,8 +9,10 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.example.stepforward_snapshot_10.R
 import com.example.stepforward_snapshot_10.controller.StepController
+import com.example.stepforward_snapshot_10.service.StepManager
 import com.google.android.material.progressindicator.CircularProgressIndicator
 
 class HomeFragment : Fragment(), StepController.OnStepCountListener {
@@ -21,12 +24,20 @@ class HomeFragment : Fragment(), StepController.OnStepCountListener {
     private lateinit var startButton: Button
     private lateinit var stopButton: Button
 
-    private lateinit var stepController: StepController
+    private lateinit var stepManager: StepManager
+
+    // WICHTIG: Die direkte Referenz auf StepController
+    private val stepController by lazy { StepController(requireContext()) }
 
     // Konfigurationswerte
     private val STEP_GOAL = 10000 // Tagesziel für Schritte
     private val CALORIES_PER_STEP = 0.04 // Durchschnittlicher Kalorienverbrauch pro Schritt
     private val METERS_PER_STEP = 0.75 // Durchschnittliche Schrittlänge in Metern
+
+    private val TAG = "HomeFragment"
+
+    // Status-Tracking
+    private var isFirstLoad = true
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -46,8 +57,8 @@ class HomeFragment : Fragment(), StepController.OnStepCountListener {
         // Fortschrittsanzeige konfigurieren
         stepsProgressIndicator.max = STEP_GOAL
 
-        // StepController initialisieren
-        stepController = StepController(requireContext())
+        // StepManager für Datenbankzugriff initialisieren
+        stepManager = StepManager(requireContext())
 
         // Buttons konfigurieren
         setupButtons()
@@ -57,66 +68,114 @@ class HomeFragment : Fragment(), StepController.OnStepCountListener {
 
     private fun setupButtons() {
         startButton.setOnClickListener {
-            if (stepController.hasStepSensor()) {
-                stepController.startCounting(this)
+            Log.d(TAG, "Start-Button geklickt, versuche Tracking zu starten")
+
+            // WICHTIG: Direkt den eigenen StepController starten
+            val success = stepController.startCounting(this);
+
+            if (success) {
+                // Auch den StepManager starten für Datenbankaufzeichnung
+                stepManager.startTracking()
+
                 updateButtonState(true)
                 Toast.makeText(context, "Schrittzählung gestartet", Toast.LENGTH_SHORT).show()
+                Log.d(TAG, "Schrittzählung erfolgreich gestartet")
             } else {
                 Toast.makeText(context, "Kein Schrittzähler-Sensor verfügbar", Toast.LENGTH_LONG).show()
+                Log.e(TAG, "Fehler: Kein Schrittzähler-Sensor verfügbar")
             }
         }
 
         stopButton.setOnClickListener {
+            Log.d(TAG, "Stop-Button geklickt")
+            stepManager.stopTracking()
             stepController.stopCounting()
             updateButtonState(false)
             Toast.makeText(context, "Schrittzählung gestoppt", Toast.LENGTH_SHORT).show()
         }
 
         // Initial Buttons konfigurieren
-        updateButtonState(false)
+        updateButtonState(stepController.isCountingActive())
     }
 
     private fun updateButtonState(isRunning: Boolean) {
         startButton.isEnabled = !isRunning
         stopButton.isEnabled = isRunning
+        Log.d(TAG, "Button-Status aktualisiert: Tracking läuft = $isRunning")
     }
 
     override fun onStepCountChanged(steps: Int) {
+        Log.d(TAG, "onStepCountChanged aufgerufen mit $steps Schritten")
         // UI mit aktuellen Schrittdaten aktualisieren
-        stepsCountTextView.text = steps.toString()
+        updateStepDisplay(steps)
+    }
 
-        // Fortschrittsanzeige aktualisieren (max. 100%)
-        val progress = if (steps > STEP_GOAL) STEP_GOAL else steps
-        stepsProgressIndicator.progress = progress
+    private fun updateStepDisplay(steps: Int) {
+        // Auf dem UI-Thread ausführen
+        activity?.runOnUiThread {
+            Log.d(TAG, "UI wird aktualisiert mit $steps Schritten")
+            stepsCountTextView.text = steps.toString()
 
-        // Kalorien berechnen und anzeigen
-        val calories = (steps * CALORIES_PER_STEP).toInt()
-        caloriesValueTextView.text = calories.toString()
+            // Fortschrittsanzeige aktualisieren (max. 100%)
+            val progress = if (steps > STEP_GOAL) STEP_GOAL else steps
+            stepsProgressIndicator.progress = progress
+            Log.d(TAG, "Progress aktualisiert: $progress / $STEP_GOAL")
 
-        // Distanz berechnen und anzeigen (in km mit einer Dezimalstelle)
-        val distanceKm = steps * METERS_PER_STEP / 1000
-        val formattedDistance = String.format("%.1f", distanceKm)
-        distanceValueTextView.text = formattedDistance
+            // Kalorien berechnen und anzeigen
+            val calories = (steps * CALORIES_PER_STEP).toInt()
+            caloriesValueTextView.text = calories.toString()
+
+            // Distanz berechnen und anzeigen (in km mit einer Dezimalstelle)
+            val distanceKm = steps * METERS_PER_STEP / 1000
+            val formattedDistance = String.format("%.1f", distanceKm)
+            distanceValueTextView.text = formattedDistance
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        // Falls bereits Schritte gezählt wurden, aktualisiere die Anzeige
-        val currentSteps = stepController.getCurrentStepCount()
-        if (currentSteps > 0) {
-            onStepCountChanged(currentSteps)
+        Log.d(TAG, "onResume aufgerufen")
+
+        // Aktuellen Status überprüfen und Buttons entsprechend anpassen
+        val isActive = stepController.isCountingActive()
+        updateButtonState(isActive)
+
+        // WICHTIG: Wenn bereits aktiv, setzen wir das Fragment als Listener
+        if (isActive) {
+            Log.d(TAG, "StepController bereits aktiv, registriere Fragment als Listener")
+            stepController.startCounting(this)
+
+            // Initial die aktuellen Schritte anzeigen
+            val currentSteps = stepController.getCurrentStepCount()
+            Log.d(TAG, "Aktuelle Schritte aus StepController: $currentSteps")
+            if (currentSteps > 0) {
+                updateStepDisplay(currentSteps)
+            }
+        }
+        // Beim ersten Laden, Daten aus der Datenbank anzeigen
+        else if (isFirstLoad) {
+            isFirstLoad = false
+            // StepManager beobachten für Schrittaktualisierungen
+            stepManager.getTodayStepData().observe(viewLifecycleOwner) { stepDataList ->
+                if (stepDataList.isNotEmpty()) {
+                    val totalSteps = stepDataList.sumOf { it.steps }
+                    Log.d(TAG, "LiveData aus DB geladen: $totalSteps Schritte insgesamt")
+                    updateStepDisplay(totalSteps)
+                }
+            }
         }
     }
 
     override fun onPause() {
         super.onPause()
-        // Optional: Schrittzählung beim Verlassen des Fragments stoppen
-        // stepController.stopCounting()
+        Log.d(TAG, "onPause aufgerufen")
+        // StepManager läuft als Service weiter, wir müssen ihn nicht stoppen
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        // Schrittzählung stoppen, um Ressourcen freizugeben
+        Log.d(TAG, "onDestroy aufgerufen")
+        // StepController stoppen, damit keine Events mehr empfangen werden
         stepController.stopCounting()
     }
 }

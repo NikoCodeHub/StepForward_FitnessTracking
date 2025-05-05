@@ -1,6 +1,7 @@
 package com.example.stepforward_snapshot_10
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -13,12 +14,15 @@ import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
 import com.example.stepforward_snapshot_10.databinding.ActivityMainBinding
+import com.example.stepforward_snapshot_10.service.StepManager
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val ACTIVITY_RECOGNITION_REQUEST_CODE = 100
+    private val FOREGROUND_SERVICE_REQUEST_CODE = 101
+    private lateinit var stepManager: StepManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,7 +32,7 @@ class MainActivity : AppCompatActivity() {
 
         val navView: BottomNavigationView = binding.navView
 
-        val navController = findNavController(R.id.sub_toolbar)
+        val navController = findNavController(R.id.nav_host_fragment_activity_main)
 
         // Menü-IDs für die Top-Level-Destinations
         val appBarConfiguration = AppBarConfiguration(
@@ -39,25 +43,43 @@ class MainActivity : AppCompatActivity() {
         setupActionBarWithNavController(navController, appBarConfiguration)
         navView.setupWithNavController(navController)
 
-        // Berechtigungen für den Schrittzähler prüfen und anfordern
+        // StepManager initialisieren
+        stepManager = StepManager(this)
+
+        // Berechtigungen für den Schrittzähler und Service prüfen und anfordern
         checkAndRequestPermissions()
     }
 
     private fun checkAndRequestPermissions() {
+        val permissionsToRequest = mutableListOf<String>()
+
         // Ab Android 10 (API 29) benötigen wir die ACTIVITY_RECOGNITION Berechtigung
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             if (ContextCompat.checkSelfPermission(
                     this,
                     Manifest.permission.ACTIVITY_RECOGNITION
                 ) != PackageManager.PERMISSION_GRANTED) {
-
-                // Berechtigung anfordern
-                ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.ACTIVITY_RECOGNITION),
-                    ACTIVITY_RECOGNITION_REQUEST_CODE
-                )
+                permissionsToRequest.add(Manifest.permission.ACTIVITY_RECOGNITION)
             }
+        }
+
+        // Ab Android 9 (API 28) benötigen wir die FOREGROUND_SERVICE Berechtigung
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.FOREGROUND_SERVICE
+                ) != PackageManager.PERMISSION_GRANTED) {
+                permissionsToRequest.add(Manifest.permission.FOREGROUND_SERVICE)
+            }
+        }
+
+        // Berechtigungen anfordern, wenn notwendig
+        if (permissionsToRequest.isNotEmpty()) {
+            ActivityCompat.requestPermissions(
+                this,
+                permissionsToRequest.toTypedArray(),
+                ACTIVITY_RECOGNITION_REQUEST_CODE
+            )
         }
     }
 
@@ -69,19 +91,24 @@ class MainActivity : AppCompatActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
 
         if (requestCode == ACTIVITY_RECOGNITION_REQUEST_CODE) {
-            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
                 Toast.makeText(
                     this,
-                    "Schrittzähler-Berechtigung erteilt",
+                    "Berechtigungen erteilt",
                     Toast.LENGTH_SHORT
                 ).show()
             } else {
                 Toast.makeText(
                     this,
-                    "Schrittzähler kann ohne Berechtigung nicht verwendet werden",
+                    "Schrittzähler kann ohne Berechtigungen nicht vollständig funktionieren",
                     Toast.LENGTH_LONG
                 ).show()
             }
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // StepManager bei App-Beendigung nicht stoppen, da er als Foreground-Service läuft
     }
 }
