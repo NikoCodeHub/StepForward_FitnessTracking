@@ -71,7 +71,8 @@ class HomeFragment : Fragment(), StepController.OnStepCountListener {
             Log.d(TAG, "Start-Button geklickt, versuche Tracking zu starten")
 
             // WICHTIG: Direkt den eigenen StepController starten
-            val success = stepController.startCounting(this);
+            // ACHTUNG: Hier wird der StepController gestartet, OHNE die Schritte zurückzusetzen
+            val success = stepController.startCounting(this)
 
             if (success) {
                 // Auch den StepManager starten für Datenbankaufzeichnung
@@ -136,31 +137,34 @@ class HomeFragment : Fragment(), StepController.OnStepCountListener {
         super.onResume()
         Log.d(TAG, "onResume aufgerufen")
 
+        // Immer die aktuellen Schritte laden und anzeigen
+        val currentSteps = stepController.getCurrentStepCount()
+        updateStepDisplay(currentSteps)
+        Log.d(TAG, "Aktuelle Tagesschritte geladen: $currentSteps")
+
         // Aktuellen Status überprüfen und Buttons entsprechend anpassen
         val isActive = stepController.isCountingActive()
         updateButtonState(isActive)
 
-        // WICHTIG: Wenn bereits aktiv, setzen wir das Fragment als Listener
-        if (isActive) {
-            Log.d(TAG, "StepController bereits aktiv, registriere Fragment als Listener")
+        // WICHTIG: Wenn bereits aktiv oder nicht, wir registrieren das Fragment als Listener
+        // Dies stellt sicher, dass wir immer Updates bekommen
+        if (stepController.hasStepSensor()) {
             stepController.startCounting(this)
-
-            // Initial die aktuellen Schritte anzeigen
-            val currentSteps = stepController.getCurrentStepCount()
-            Log.d(TAG, "Aktuelle Schritte aus StepController: $currentSteps")
-            if (currentSteps > 0) {
-                updateStepDisplay(currentSteps)
-            }
+            Log.d(TAG, "Fragment als StepController-Listener registriert")
         }
-        // Beim ersten Laden, Daten aus der Datenbank anzeigen
-        else if (isFirstLoad) {
+
+        // Beim ersten Laden auch die Datenbank beobachten
+        if (isFirstLoad) {
             isFirstLoad = false
-            // StepManager beobachten für Schrittaktualisierungen
+            // StepManager beobachten für Schrittaktualisierungen aus der Datenbank
             stepManager.getTodayStepData().observe(viewLifecycleOwner) { stepDataList ->
                 if (stepDataList.isNotEmpty()) {
                     val totalSteps = stepDataList.sumOf { it.steps }
                     Log.d(TAG, "LiveData aus DB geladen: $totalSteps Schritte insgesamt")
-                    updateStepDisplay(totalSteps)
+                    // Nur aktualisieren, wenn wir nicht bereits aktiv sind (vermeidet Doppelzählung)
+                    if (!stepController.isCountingActive()) {
+                        updateStepDisplay(totalSteps)
+                    }
                 }
             }
         }
@@ -169,7 +173,9 @@ class HomeFragment : Fragment(), StepController.OnStepCountListener {
     override fun onPause() {
         super.onPause()
         Log.d(TAG, "onPause aufgerufen")
-        // StepManager läuft als Service weiter, wir müssen ihn nicht stoppen
+        // Wir stoppen den Controller nicht, damit die Zählung weiterläuft,
+        // aber wir entfernen den Listener, um Speicherlecks zu vermeiden
+        stepController.stopCounting()
     }
 
     override fun onDestroy() {

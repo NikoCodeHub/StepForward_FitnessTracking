@@ -1,15 +1,18 @@
 package com.example.stepforward_snapshot_10.controller
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.util.Log
+import java.util.Calendar
 
 /**
  * Controller-Klasse zur Verwaltung der Schrittzählung.
  * Verwendet die Android-Sensor-API, um Schritte zu erfassen und zu zählen.
+ * Zählt die Schritte des aktuellen Tages.
  */
 class StepController(private val context: Context) : SensorEventListener {
 
@@ -22,18 +25,78 @@ class StepController(private val context: Context) : SensorEventListener {
     // Listener für Schrittzähler-Updates
     private var stepCountListener: OnStepCountListener? = null
 
-    // Speichert die aktuelle Anzahl der Schritte
-    private var totalSteps = 0
+    // SharedPreferences zum Speichern der Schrittwerte
+    private val preferences: SharedPreferences = context.getSharedPreferences("step_prefs", Context.MODE_PRIVATE)
 
-    // Speichert den Startwert des Sensors für die aktuelle Session
-    private var initialSteps = -1
+    // Speichert die aktuelle Anzahl der Schritte des Tages
+    private var dailySteps = 0
+
+    // Speichert den letzten gespeicherten Gesamtschrittwert
+    private var lastTotalSteps = 0
 
     // Flag für aktiven Status
     private var isActive = false
 
+    // Tag für Logging
+    private val TAG = "StepController"
+
     // Schnittstelle für Callbacks bei Schrittzähler-Änderungen
     interface OnStepCountListener {
         fun onStepCountChanged(steps: Int)
+    }
+
+    init {
+        // Lade den gespeicherten Schrittwert und das Datum
+        loadSavedSteps()
+        Log.d(TAG, "StepController initialisiert mit $dailySteps Tagesschritten")
+    }
+
+    /**
+     * Lädt die gespeicherten Schrittdaten und überprüft, ob ein neuer Tag begonnen hat
+     */
+    private fun loadSavedSteps() {
+        val today = getCurrentDayKey()
+        val savedDate = preferences.getString("last_date", "")
+
+        if (savedDate != today) {
+            // Ein neuer Tag hat begonnen, setze den Tageszähler zurück
+            preferences.edit()
+                .putString("last_date", today)
+                .putInt("daily_steps", 0)
+                .apply()
+            dailySteps = 0
+            Log.d(TAG, "Neuer Tag erkannt: $today, Schritte zurückgesetzt")
+        } else {
+            // Lade die Schritte des aktuellen Tages
+            dailySteps = preferences.getInt("daily_steps", 0)
+        }
+
+        // Lade den letzten gespeicherten Gesamtschrittwert
+        lastTotalSteps = preferences.getInt("last_total_steps", 0)
+
+        Log.d(TAG, "Geladene Tagesschritte: $dailySteps, Letzter Gesamtwert: $lastTotalSteps")
+    }
+
+    /**
+     * Speichert die aktuellen Schrittwerte
+     */
+    private fun saveCurrentSteps(totalSteps: Int) {
+        preferences.edit()
+            .putInt("daily_steps", dailySteps)
+            .putInt("last_total_steps", totalSteps)
+            .apply()
+        Log.d(TAG, "Schritte gespeichert: Tagesschritte=$dailySteps, Gesamtschritte=$totalSteps")
+    }
+
+    /**
+     * Generiert einen String-Schlüssel für den aktuellen Tag im Format "YYYY-MM-DD"
+     */
+    private fun getCurrentDayKey(): String {
+        val calendar = Calendar.getInstance()
+        val year = calendar.get(Calendar.YEAR)
+        val month = calendar.get(Calendar.MONTH) + 1 // Monate beginnen bei 0
+        val day = calendar.get(Calendar.DAY_OF_MONTH)
+        return "$year-$month-$day"
     }
 
     /**
@@ -51,7 +114,7 @@ class StepController(private val context: Context) : SensorEventListener {
      */
     fun startCounting(listener: OnStepCountListener): Boolean {
         if (!hasStepSensor()) {
-            Log.e("StepController", "Kein Schrittzähler-Sensor verfügbar")
+            Log.e(TAG, "Kein Schrittzähler-Sensor verfügbar")
             return false
         }
 
@@ -65,7 +128,11 @@ class StepController(private val context: Context) : SensorEventListener {
         )
 
         isActive = true
-        Log.d("StepController", "Schrittzählung gestartet")
+
+        // Sofort den aktuellen Wert senden
+        stepCountListener?.onStepCountChanged(dailySteps)
+
+        Log.d(TAG, "Schrittzählung gestartet, aktuelle Tagesschritte: $dailySteps")
         return true
     }
 
@@ -76,25 +143,28 @@ class StepController(private val context: Context) : SensorEventListener {
         if (isActive) {
             sensorManager.unregisterListener(this)
             isActive = false
-            Log.d("StepController", "Schrittzählung gestoppt")
+            Log.d(TAG, "Schrittzählung gestoppt")
         }
     }
 
     /**
-     * Gibt die aktuelle Anzahl der Schritte zurück
-     * @return Die Anzahl der Schritte seit dem Start der Zählung
+     * Gibt die aktuelle Anzahl der Schritte des Tages zurück
+     * @return Die Anzahl der Schritte für den aktuellen Tag
      */
     fun getCurrentStepCount(): Int {
-        return totalSteps
+        return dailySteps
     }
 
     /**
-     * Setzt den Schrittzähler zurück
+     * Setzt den Schrittzähler für den aktuellen Tag zurück
      */
     fun resetSteps() {
-        totalSteps = 0
-        initialSteps = -1
-        Log.d("StepController", "Schrittzähler zurückgesetzt")
+        dailySteps = 0
+        saveCurrentSteps(lastTotalSteps)
+        Log.d(TAG, "Schrittzähler für den Tag zurückgesetzt")
+
+        // Listener über Änderung informieren
+        stepCountListener?.onStepCountChanged(dailySteps)
     }
 
     /**
@@ -108,24 +178,46 @@ class StepController(private val context: Context) : SensorEventListener {
     // SensorEventListener-Implementierung
     override fun onSensorChanged(event: SensorEvent) {
         if (event.sensor.type == Sensor.TYPE_STEP_COUNTER) {
-            val steps = event.values[0].toInt()
+            val currentTotalSteps = event.values[0].toInt()
+            Log.d(TAG, "Sensor-Event: Gesamtschritte=$currentTotalSteps, Letzter Wert=$lastTotalSteps")
 
-            // Wenn wir den ersten Wert erhalten, speichern wir ihn als Initialwert
-            if (initialSteps == -1) {
-                initialSteps = steps
-                totalSteps = 0
-            } else {
-                // Berechne die seit der Initialisierung gegangenen Schritte
-                totalSteps = steps - initialSteps
+            // Wenn dies das erste Mal ist oder das Gerät neu gestartet wurde
+            if (lastTotalSteps == 0) {
+                lastTotalSteps = currentTotalSteps
+                Log.d(TAG, "Erster Sensorwert oder Reset erkannt: $currentTotalSteps")
+                saveCurrentSteps(currentTotalSteps)
+                // Aktuellen Tageswert beibehalten
+                stepCountListener?.onStepCountChanged(dailySteps)
+                return
             }
 
-            // Listener benachrichtigen
-            stepCountListener?.onStepCountChanged(totalSteps)
-            Log.d("StepController", "Aktuelle Schritte: $totalSteps")
+            // Berechne die neuen Schritte seit der letzten Messung
+            if (currentTotalSteps >= lastTotalSteps) {
+                val newSteps = currentTotalSteps - lastTotalSteps
+                if (newSteps > 0) {
+                    dailySteps += newSteps
+                    lastTotalSteps = currentTotalSteps
+
+                    // Speichere die aktuellen Werte
+                    saveCurrentSteps(currentTotalSteps)
+
+                    // Listener benachrichtigen
+                    stepCountListener?.onStepCountChanged(dailySteps)
+                    Log.d(TAG, "Neue Schritte: +$newSteps, Tagesgesamtschritte: $dailySteps")
+                }
+            } else if (currentTotalSteps < lastTotalSteps) {
+                // Der Sensor wurde zurückgesetzt (z.B. durch Neustart des Geräts)
+                Log.d(TAG, "Sensor zurückgesetzt erkannt: $currentTotalSteps < $lastTotalSteps")
+                lastTotalSteps = currentTotalSteps
+                saveCurrentSteps(currentTotalSteps)
+                // Aktuellen Tageswert beibehalten
+                stepCountListener?.onStepCountChanged(dailySteps)
+            }
         }
     }
 
     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {
         // Hier könnten wir auf Genauigkeitsänderungen reagieren
+        Log.d(TAG, "Sensorgenauigkeit geändert: $accuracy")
     }
 }
