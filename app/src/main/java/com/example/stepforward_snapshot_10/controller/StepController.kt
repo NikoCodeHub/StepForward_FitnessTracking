@@ -7,6 +7,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.util.Log
+import com.example.stepforward_snapshot_10.service.StepManager
 import java.util.Calendar
 
 /**
@@ -27,6 +28,9 @@ class StepController(private val context: Context) : SensorEventListener {
 
     // SharedPreferences zum Speichern der Schrittwerte
     private val preferences: SharedPreferences = context.getSharedPreferences("step_prefs", Context.MODE_PRIVATE)
+
+    // StepManager für die Datenbankoperationen
+    private val stepManager = StepManager(context)
 
     // Speichert die aktuelle Anzahl der Schritte des Tages
     private var dailySteps = 0
@@ -200,6 +204,10 @@ class StepController(private val context: Context) : SensorEventListener {
 
                     // Speichere die aktuellen Werte
                     saveCurrentSteps(currentTotalSteps)
+
+                    // NEU: Speichere die neuen Schritte auch in der Datenbank
+                    // Nur die neu hinzugekommenen Schritte werden gespeichert
+                    stepManager.saveSteps(newSteps)
 
                     // Listener benachrichtigen
                     stepCountListener?.onStepCountChanged(dailySteps)
