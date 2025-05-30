@@ -104,13 +104,13 @@ class AchievementsActivity : AppCompatActivity() {
                     // Achievement is unlocked - show as active
                     titleText.alpha = 1.0f
                     descriptionText.alpha = 1.0f
-                    statusIcon.setImageResource(R.drawable.ic_unlocked) // Replace with appropriate icon
+                    statusIcon.setImageResource(R.drawable.ic_unlocked)
                     statusIcon.setColorFilter(resources.getColor(R.color.chart_bar_color, null))
                 } else {
                     // Achievement is locked - show as grayed out
                     titleText.alpha = 0.5f
                     descriptionText.alpha = 0.5f
-                    statusIcon.setImageResource(R.drawable.ic_locked) // Replace with appropriate icon
+                    statusIcon.setImageResource(R.drawable.ic_locked)
                     statusIcon.setColorFilter(resources.getColor(R.color.chart_bar_color, null))
                 }
             }

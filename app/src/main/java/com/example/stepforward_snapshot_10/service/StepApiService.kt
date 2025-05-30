@@ -33,7 +33,7 @@ interface StepApiService {
     suspend fun uploadSteps(@Body stepData: StepUploadRequest): Response<StepUploadResponse>
 
     companion object {
-        // Change this to your actual server URL
+
         private const val BASE_URL = "https://513c-2003-ea-c728-be00-9425-127a-b88c-b51b.ngrok-free.app"
 
         fun create(): StepApiService {
