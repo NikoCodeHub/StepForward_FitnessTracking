@@ -50,9 +50,6 @@ class HomeFragment : Fragment() {
         // ViewModel initialisieren
         viewModel = ViewModelProvider(this).get(HomeViewModel::class.java)
 
-        // Fortschrittsanzeige konfigurieren mit dem Zielwert aus dem ViewModel
-        stepsProgressIndicator.max = viewModel.getStepGoal()
-
         // Upload Button Klick-Listener
         uploadButton.setOnClickListener {
             uploadStepsToServer()
@@ -63,14 +60,23 @@ class HomeFragment : Fragment() {
     }
 
     private fun observeViewModel() {
+        // Tagesziel beobachten und Progress-Indicator entsprechend konfigurieren
+        viewModel.dailyStepGoal.observe(viewLifecycleOwner) { goal ->
+            stepsProgressIndicator.max = goal
+            Log.d(TAG, "Progress Indicator Maximum auf $goal gesetzt")
+
+            // Progress mit aktuellen Schritten neu berechnen
+            val currentSteps = viewModel.steps.value ?: 0
+            updateProgressIndicator(currentSteps, goal)
+        }
+
         // Schritte beobachten
         viewModel.steps.observe(viewLifecycleOwner) { steps ->
             stepsCountTextView.text = steps.toString()
 
-            // Fortschrittsanzeige aktualisieren (max. 100%)
-            val progress = if (steps > viewModel.getStepGoal()) viewModel.getStepGoal() else steps
-            stepsProgressIndicator.progress = progress
-            Log.d(TAG, "Progress aktualisiert: $progress / ${viewModel.getStepGoal()}")
+            // Progress-Indicator mit dem aktuellen Tagesziel aktualisieren
+            val currentGoal = viewModel.dailyStepGoal.value ?: viewModel.getStepGoal()
+            updateProgressIndicator(steps, currentGoal)
         }
 
         // Kalorien beobachten
@@ -97,6 +103,17 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /**
+     * Aktualisiert den Progress-Indicator basierend auf Schritten und Ziel
+     */
+    private fun updateProgressIndicator(steps: Int, goal: Int) {
+        // Progress begrenzen auf maximal 100% (nicht über das Ziel hinaus)
+        val progress = if (steps > goal) goal else steps
+        stepsProgressIndicator.progress = progress
+
+        Log.d(TAG, "Progress aktualisiert: $progress / $goal (Schritte: $steps)")
+    }
+
     private fun uploadStepsToServer() {
         // Lade-Animation oder Status anzeigen
         uploadButton.isEnabled = false
@@ -115,6 +132,9 @@ class HomeFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         Log.d(TAG, "onResume aufgerufen")
+
+        // Tagesziel aktualisieren für den Fall, dass es in den Einstellungen geändert wurde
+        viewModel.refreshDailyStepGoal()
 
         // Schrittzählung starten
         viewModel.startStepCounting()

@@ -1,5 +1,3 @@
-# File: gradle/libs.versions.toml
-
 [versions]
 agp = "8.7.2"
 kotlin = "2.1.10"
@@ -22,6 +20,19 @@ retrofit = "2.9.0"
 okhttp = "4.9.3"
 gson = "2.9.0"
 
+# Test Dependencies Versionen
+archCoreTesting = "2.2.0"
+coroutinesTest = "1.7.3"
+testCore = "1.5.0"
+testRunner = "1.5.2"
+testRules = "1.5.0"
+robolectric = "4.11.1"
+
+# NEU: Service Layer Test Dependencies Versionen
+mockk = "1.13.8"
+mockwebserver = "4.12.0"
+truth = "1.4.4"
+
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -37,7 +48,23 @@ androidx-navigation-ui-ktx = { group = "androidx.navigation", name = "navigation
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workRuntimeKtx" }
 androidx-room-common-jvm = { module = "androidx.room:room-common", version.ref = "room" }
 androidx-room-runtime-android = { module = "androidx.room:room-runtime", version.ref = "room" }
+androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
+
+# Test Dependencies
+androidx-arch-core-testing = { group = "androidx.arch.core", name = "core-testing", version.ref = "archCoreTesting" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
+androidx-test-core = { group = "androidx.test", name = "core", version.ref = "testCore" }
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "testRunner" }
+androidx-test-rules = { group = "androidx.test", name = "rules", version.ref = "testRules" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+
+# NEU: Service Layer Test Dependencies
+mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
+mockk-android = { group = "io.mockk", name = "mockk-android", version.ref = "mockk" }
+mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "mockwebserver" }
+truth = { group = "com.google.truth", name = "truth", version.ref = "truth" }
 
 # Retrofit & Converter-Gson
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }

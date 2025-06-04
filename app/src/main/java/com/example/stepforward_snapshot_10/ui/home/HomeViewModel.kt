@@ -8,6 +8,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.example.stepforward_snapshot_10.controller.StepController
 import com.example.stepforward_snapshot_10.data.stepData.repository.StepRepository
+import com.example.stepforward_snapshot_10.service.AchievementManager
 import com.example.stepforward_snapshot_10.service.PreferencesManager
 import com.example.stepforward_snapshot_10.service.StepManager
 import kotlinx.coroutines.launch
@@ -24,6 +25,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
     private val _distance = MutableLiveData<String>()
     val distance: LiveData<String> = _distance
 
+    // LiveData für das dynamische Tagesziel
+    private val _dailyStepGoal = MutableLiveData<Int>()
+    val dailyStepGoal: LiveData<Int> = _dailyStepGoal
+
     // Upload status LiveData
     private val _uploadStatus = MutableLiveData<Pair<Boolean, String>>()
     val uploadStatus: LiveData<Pair<Boolean, String>> = _uploadStatus
@@ -34,8 +39,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
     private val preferencesManager = PreferencesManager(application.applicationContext)
     private val stepRepository = StepRepository()
 
+    // Achievement Manager hinzufügen
+    private val achievementManager = AchievementManager(application.applicationContext)
+
     // Konfigurationswerte
-    private val STEP_GOAL = 10000 // Tagesziel für Schritte
     private val CALORIES_PER_STEP = 0.04 // Durchschnittlicher Kalorienverbrauch pro Schritt
     private val METERS_PER_STEP = 0.75 // Durchschnittliche Schrittlänge in Metern
 
@@ -45,8 +52,27 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
         // Initial mit 0 Schritten starten
         updateStepData(0)
 
+        // Tagesziel laden und setzen
+        loadDailyStepGoal()
+
         // Datenbank direkt beobachten für Schrittaktualisierungen
         observeStepDatabase()
+    }
+
+    /**
+     * Lädt das aktuelle Tagesziel aus den Preferences
+     */
+    private fun loadDailyStepGoal() {
+        val goal = preferencesManager.getDailyStepGoal()
+        _dailyStepGoal.postValue(goal)
+        Log.d(TAG, "Tagesziel geladen: $goal Schritte")
+    }
+
+    /**
+     * Aktualisiert das Tagesziel (wird vom Fragment aufgerufen wenn sich Goals ändern)
+     */
+    fun refreshDailyStepGoal() {
+        loadDailyStepGoal()
     }
 
     /**
@@ -97,6 +123,29 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
             val totalSteps = stepDataList.sumOf { it.steps }
             Log.d(TAG, "LiveData aus DB geladen: $totalSteps Schritte insgesamt")
             updateStepData(totalSteps)
+
+            // WICHTIG: Hier Achievements prüfen bei jeder Schrittaktualisierung
+            checkAchievements(totalSteps)
+        }
+    }
+
+    /**
+     * Prüft und entsperrt neue Achievements basierend auf Schritten
+     */
+    private fun checkAchievements(totalSteps: Int) {
+        viewModelScope.launch {
+            try {
+                // Schritt-basierte Achievements prüfen
+                achievementManager.checkForNewAchievements(totalSteps)
+
+                // Streak-basierte Achievements prüfen
+                val currentStreak = preferencesManager.getCurrentStreak()
+                achievementManager.checkStreakAchievements(currentStreak)
+
+                Log.d(TAG, "Achievement-Prüfung durchgeführt für $totalSteps Schritte, Streak: $currentStreak")
+            } catch (e: Exception) {
+                Log.e(TAG, "Fehler beim Prüfen der Achievements", e)
+            }
         }
     }
 
@@ -139,10 +188,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
     }
 
     /**
-     * Gibt das Schrittziel zurück
+     * Gibt das aktuelle Schrittziel zurück (für Abwärtskompatibilität)
      */
     fun getStepGoal(): Int {
-        return STEP_GOAL
+        return _dailyStepGoal.value ?: preferencesManager.getDailyStepGoal()
     }
 
     /**

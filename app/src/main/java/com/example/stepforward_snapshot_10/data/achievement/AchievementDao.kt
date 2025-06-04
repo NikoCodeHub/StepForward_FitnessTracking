@@ -31,4 +31,20 @@ interface AchievementDao {
 
     @Query("SELECT * FROM achievements WHERE requiredSteps <= :steps AND isUnlocked = 0")
     suspend fun getNewlyUnlockedAchievements(steps: Int): List<Achievement>
+
+    // Neue Methode: Achievement nach Titel finden
+    @Query("SELECT * FROM achievements WHERE title = :title LIMIT 1")
+    suspend fun getAchievementByTitle(title: String): Achievement?
+
+    // Neue Methode: Synchrone Abfrage aller Achievements
+    @Query("SELECT * FROM achievements ORDER BY level ASC, requiredSteps ASC")
+    suspend fun getAllAchievementsSync(): List<Achievement>
+
+    // Neue Methode: Synchrone Abfrage der unlocked Achievement Anzahl
+    @Query("SELECT COUNT(*) FROM achievements WHERE isUnlocked = 1")
+    suspend fun getUnlockedAchievementCountSync(): Int
+
+    // Methode um Achievement nach Titel freizuschalten
+    @Query("UPDATE achievements SET isUnlocked = 1, unlockedDate = :timestamp WHERE title = :title AND isUnlocked = 0")
+    suspend fun unlockAchievementByTitle(title: String, timestamp: Long): Int
 }
