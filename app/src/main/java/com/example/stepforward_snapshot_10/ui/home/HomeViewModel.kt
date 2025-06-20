@@ -6,9 +6,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
+import com.example.stepforward_snapshot_10.controller.IStepController
 import com.example.stepforward_snapshot_10.controller.StepController
 import com.example.stepforward_snapshot_10.data.stepData.repository.StepRepository
 import com.example.stepforward_snapshot_10.service.AchievementManager
+import com.example.stepforward_snapshot_10.service.IAchievementManager
+import com.example.stepforward_snapshot_10.service.IPreferencesManager
+import com.example.stepforward_snapshot_10.service.IStepManager
 import com.example.stepforward_snapshot_10.service.PreferencesManager
 import com.example.stepforward_snapshot_10.service.StepManager
 import kotlinx.coroutines.launch
@@ -33,14 +37,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
     private val _uploadStatus = MutableLiveData<Pair<Boolean, String>>()
     val uploadStatus: LiveData<Pair<Boolean, String>> = _uploadStatus
 
-    // Services und Controller
-    private val stepManager = StepManager(application.applicationContext)
-    private val stepController = StepController(application.applicationContext)
-    private val preferencesManager = PreferencesManager(application.applicationContext)
+    // Services und Controller mit Interfaces
+    private val stepManager: IStepManager = StepManager(application.applicationContext)
+    private val stepController: IStepController = StepController(application.applicationContext, stepManager)
+    private val preferencesManager: IPreferencesManager  = PreferencesManager(application.applicationContext)
     private val stepRepository = StepRepository()
 
     // Achievement Manager hinzufügen
-    private val achievementManager = AchievementManager(application.applicationContext)
+    private val achievementManager: IAchievementManager  = AchievementManager(application.applicationContext)
 
     // Konfigurationswerte
     private val CALORIES_PER_STEP = 0.04 // Durchschnittlicher Kalorienverbrauch pro Schritt
@@ -103,7 +107,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
     }
 
     /**
-     * StepController.OnStepCountListener Implementierung
+     * IStepController.OnStepCountListener Implementierung
      * Wird nur aufgerufen, wenn der Schrittsensor aktiv neue Schritte registriert
      */
     override fun onStepCountChanged(steps: Int) {

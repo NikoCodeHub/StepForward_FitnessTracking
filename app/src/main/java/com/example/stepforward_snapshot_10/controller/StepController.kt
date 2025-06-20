@@ -7,6 +7,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.util.Log
+import com.example.stepforward_snapshot_10.service.IStepManager
 import com.example.stepforward_snapshot_10.service.StepManager
 import java.util.Calendar
 
@@ -15,7 +16,10 @@ import java.util.Calendar
  * Verwendet die Android-Sensor-API, um Schritte zu erfassen und zu zählen.
  * Zählt die Schritte des aktuellen Tages.
  */
-class StepController(private val context: Context) : SensorEventListener {
+class StepController(
+private val context: Context,
+private val stepManager: IStepManager
+) : SensorEventListener, IStepController  {
 
     // SensorManager für den Zugriff auf die Hardware-Sensoren
     private val sensorManager: SensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -28,9 +32,6 @@ class StepController(private val context: Context) : SensorEventListener {
 
     // SharedPreferences zum Speichern der Schrittwerte
     private val preferences: SharedPreferences = context.getSharedPreferences("step_prefs", Context.MODE_PRIVATE)
-
-    // StepManager für die Datenbankoperationen
-    private val stepManager = StepManager(context)
 
     // Speichert die aktuelle Anzahl der Schritte des Tages
     private var dailySteps = 0
@@ -107,7 +108,7 @@ class StepController(private val context: Context) : SensorEventListener {
      * Überprüft, ob das Gerät einen Schrittzähler-Sensor hat
      * @return true wenn der Sensor verfügbar ist, sonst false
      */
-    fun hasStepSensor(): Boolean {
+    override fun hasStepSensor(): Boolean {
         return stepSensor != null
     }
 
@@ -116,7 +117,7 @@ class StepController(private val context: Context) : SensorEventListener {
      * @param listener Ein Callback, der bei Änderungen der Schrittanzahl aufgerufen wird
      * @return true wenn die Überwachung erfolgreich gestartet wurde, sonst false
      */
-    fun startCounting(listener: OnStepCountListener): Boolean {
+    override fun startCounting(listener: OnStepCountListener): Boolean {
         if (!hasStepSensor()) {
             Log.e(TAG, "Kein Schrittzähler-Sensor verfügbar")
             return false
@@ -143,7 +144,7 @@ class StepController(private val context: Context) : SensorEventListener {
     /**
      * Stoppt die Überwachung der Schritte
      */
-    fun stopCounting() {
+    override fun stopCounting() {
         if (isActive) {
             sensorManager.unregisterListener(this)
             isActive = false
@@ -155,14 +156,14 @@ class StepController(private val context: Context) : SensorEventListener {
      * Gibt die aktuelle Anzahl der Schritte des Tages zurück
      * @return Die Anzahl der Schritte für den aktuellen Tag
      */
-    fun getCurrentStepCount(): Int {
+    override fun getCurrentStepCount(): Int {
         return dailySteps
     }
 
     /**
      * Setzt den Schrittzähler für den aktuellen Tag zurück
      */
-    fun resetSteps() {
+    override fun resetSteps() {
         dailySteps = 0
         saveCurrentSteps(lastTotalSteps)
         Log.d(TAG, "Schrittzähler für den Tag zurückgesetzt")
@@ -175,7 +176,7 @@ class StepController(private val context: Context) : SensorEventListener {
      * Prüft, ob die Schrittzählung aktiv ist
      * @return true wenn die Schrittzählung läuft, sonst false
      */
-    fun isCountingActive(): Boolean {
+    override fun isCountingActive(): Boolean {
         return isActive
     }
 

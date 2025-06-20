@@ -10,7 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-class PreferencesManager(context: Context) {
+class PreferencesManager(context: Context) : IPreferencesManager {
 
 
     private val KEY_TOTAL_STEPS = "total_steps"
@@ -30,23 +30,23 @@ class PreferencesManager(context: Context) {
     private val ioScope = CoroutineScope(Dispatchers.IO)
 
     // User profile
-    fun setUserName(firstName: String, lastName: String) {
+    override fun setUserName(firstName: String, lastName: String) {
         sharedPreferences.edit()
             .putString(KEY_FIRST_NAME, firstName)
             .putString(KEY_LAST_NAME, lastName)
             .apply()
     }
 
-    fun getFirstName(): String {
+    override fun getFirstName(): String {
         return sharedPreferences.getString(KEY_FIRST_NAME, "") ?: ""
     }
 
-    fun getLastName(): String {
+    override fun getLastName(): String {
         return sharedPreferences.getString(KEY_LAST_NAME, "") ?: ""
     }
 
     // Health details
-    fun setHealthDetails(height: Int, weight: Float, age: Int, gender: String, bloodType: String) {
+    override fun setHealthDetails(height: Int, weight: Float, age: Int, gender: String, bloodType: String) {
         sharedPreferences.edit()
             .putInt(KEY_HEIGHT, height)
             .putFloat(KEY_WEIGHT, weight)
@@ -70,28 +70,28 @@ class PreferencesManager(context: Context) {
         }
     }
 
-    fun getHeight(): Int {
+    override fun getHeight(): Int {
         return sharedPreferences.getInt(KEY_HEIGHT, 0)
     }
 
-    fun getWeight(): Float {
+    override fun getWeight(): Float {
         return sharedPreferences.getFloat(KEY_WEIGHT, 0f)
     }
 
-    fun getAge(): Int {
+    override fun getAge(): Int {
         return sharedPreferences.getInt(KEY_AGE, 0)
     }
 
-    fun getGender(): String {
+    override fun getGender(): String {
         return sharedPreferences.getString(KEY_GENDER, "") ?: ""
     }
 
-    fun getBloodType(): String {
+    override fun getBloodType(): String {
         return sharedPreferences.getString(KEY_BLOOD_TYPE, "") ?: ""
     }
 
     // Goals
-    fun setStepGoals(dailyGoal: Int, weeklyGoal: Int, monthlyGoal: Int) {
+    override fun setStepGoals(dailyGoal: Int, weeklyGoal: Int, monthlyGoal: Int) {
         sharedPreferences.edit()
             .putInt(KEY_DAILY_GOAL, dailyGoal)
             .putInt(KEY_WEEKLY_GOAL, weeklyGoal)
@@ -99,40 +99,40 @@ class PreferencesManager(context: Context) {
             .apply()
     }
 
-    fun getDailyStepGoal(): Int {
+    override fun getDailyStepGoal(): Int {
         return sharedPreferences.getInt(KEY_DAILY_GOAL, DEFAULT_DAILY_GOAL)
     }
 
-    fun getWeeklyStepGoal(): Int {
+    override fun getWeeklyStepGoal(): Int {
         return sharedPreferences.getInt(KEY_WEEKLY_GOAL, DEFAULT_WEEKLY_GOAL)
     }
 
-    fun getMonthlyStepGoal(): Int {
+    override fun getMonthlyStepGoal(): Int {
         return sharedPreferences.getInt(KEY_MONTHLY_GOAL, DEFAULT_MONTHLY_GOAL)
     }
 
     // Achievements
-    fun updateUserLevel(level: Int) {
+    override fun updateUserLevel(level: Int) {
         sharedPreferences.edit()
             .putInt(KEY_USER_LEVEL, level)
             .apply()
     }
 
-    fun getUserLevel(): Int {
+    override fun getUserLevel(): Int {
         return sharedPreferences.getInt(KEY_USER_LEVEL, 1)
     }
 
-    fun updateStreak(streak: Int) {
+    override fun updateStreak(streak: Int) {
         sharedPreferences.edit()
             .putInt(KEY_CURRENT_STREAK, streak)
             .apply()
     }
 
-    fun getCurrentStreak(): Int {
+    override fun getCurrentStreak(): Int {
         return sharedPreferences.getInt(KEY_CURRENT_STREAK, 0)
     }
 
-    fun setLongestStreak(streak: Int) {
+    override fun setLongestStreak(streak: Int) {
         val currentLongest = getLongestStreak()
         if (streak > currentLongest) {
             sharedPreferences.edit()
@@ -141,25 +141,25 @@ class PreferencesManager(context: Context) {
         }
     }
 
-    fun getLongestStreak(): Int {
+    override fun getLongestStreak(): Int {
         return sharedPreferences.getInt(KEY_LONGEST_STREAK, 0)
     }
 
     // Warnings
-    fun setWarningsEnabled(enabled: Boolean) {
+    override fun setWarningsEnabled(enabled: Boolean) {
         sharedPreferences.edit()
             .putBoolean(KEY_WARNINGS_ENABLED, enabled)
             .apply()
     }
 
-    fun getWarningsEnabled(): Boolean {
+    override fun getWarningsEnabled(): Boolean {
         return sharedPreferences.getBoolean(KEY_WARNINGS_ENABLED, true)
     }
 
     /**
      * Records steps for the current day and updates streak if goal is met
      */
-    fun recordDailySteps(steps: Int) {
+    override fun recordDailySteps(steps: Int) {
         val today = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
         val lastRecordedDay = sharedPreferences.getInt(KEY_LAST_STEP_DATE, -1)
 
@@ -202,14 +202,14 @@ class PreferencesManager(context: Context) {
     /**
      * Get total accumulated steps
      */
-    fun getTotalSteps(): Int {
+    override fun getTotalSteps(): Int {
         return sharedPreferences.getInt(KEY_TOTAL_STEPS, 0)
     }
 
     /**
      * Get steps for the current day
      */
-    fun getDailySteps(): Int {
+    override fun getDailySteps(): Int {
         val today = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
         val lastRecordedDay = sharedPreferences.getInt(KEY_LAST_STEP_DATE, -1)
 
@@ -223,7 +223,7 @@ class PreferencesManager(context: Context) {
     /**
      * Check if the daily goal was achieved today
      */
-    fun isDailyGoalAchieved(): Boolean {
+    override fun isDailyGoalAchieved(): Boolean {
         return getDailySteps() >= getDailyStepGoal()
     }
 
@@ -232,7 +232,7 @@ class PreferencesManager(context: Context) {
      * Note: A full implementation would track steps per day for a week
      * This is a simplified version
      */
-    fun isWeeklyGoalAchieved(): Boolean {
+    override fun isWeeklyGoalAchieved(): Boolean {
         // In a complete implementation, you would track steps for each day of the week
         // For simplicity, we're just returning if the weekly goal dividing by days passed is met
         val dayOfWeek = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
@@ -247,7 +247,7 @@ class PreferencesManager(context: Context) {
      * Note: A full implementation would track steps per day for a month
      * This is a simplified version
      */
-    fun isMonthlyGoalAchieved(): Boolean {
+    override fun isMonthlyGoalAchieved(): Boolean {
         // In a complete implementation, you would track steps for each day of the month
         // For simplicity, we're just returning if the monthly goal dividing by days passed is met
         val dayOfMonth = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_MONTH)

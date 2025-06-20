@@ -14,7 +14,7 @@ import java.util.Calendar
  * Manager-Klasse, die als Schnittstelle zwischen Controller und Datenbank fungiert.
  * Verantwortlich für die Speicherung und Abfrage der Schrittdaten.
  */
-class StepManager(private val context: Context) {
+class StepManager(private val context: Context) : IStepManager {
 
     private val database = StepDatabase.getDatabase(context)
     private val stepDao = database.stepDao()
@@ -27,7 +27,7 @@ class StepManager(private val context: Context) {
      * @param steps Die Anzahl der Schritte
      * @param timestamp Der Zeitstempel (in Millisekunden), standardmäßig die aktuelle Zeit
      */
-    fun saveSteps(steps: Int, timestamp: Long = System.currentTimeMillis()) {
+    override fun saveSteps(steps: Int, timestamp: Long) {
         if (steps <= 0) return
 
         // Kalorien- und Distanzberechnungen (können je nach App-Anforderungen angepasst werden)
@@ -35,7 +35,7 @@ class StepManager(private val context: Context) {
         val distance = steps * 0.75f / 1000f  // km
 
         val stepData = StepData(
-            timestamp = timestamp,
+            timestamp = System.currentTimeMillis(),
             steps = steps,
             calories = calories,
             distance = distance
@@ -55,7 +55,7 @@ class StepManager(private val context: Context) {
      * Ruft die Schrittdaten für den aktuellen Tag ab
      * @return LiveData mit Liste der StepData für heute
      */
-    fun getTodayStepData(): LiveData<List<StepData>> {
+    override fun getTodayStepData(): LiveData<List<StepData>> {
         val calendar = Calendar.getInstance()
 
         // Beginn des Tages (00:00:00)
@@ -80,7 +80,7 @@ class StepManager(private val context: Context) {
      * @param endTime Ende des Zeitraums in Millisekunden
      * @return Gesamtanzahl der Schritte oder 0
      */
-    suspend fun getTotalStepsForPeriod(startTime: Long, endTime: Long): Int {
+    override suspend fun getTotalStepsForPeriod(startTime: Long, endTime: Long): Int {
         return stepDao.getTotalStepsForPeriod(startTime, endTime) ?: 0
     }
 
@@ -90,7 +90,7 @@ class StepManager(private val context: Context) {
      * @param endTime Ende des Zeitraums in Millisekunden
      * @return Gesamtdistanz in km oder 0
      */
-    suspend fun getTotalDistanceForPeriod(startTime: Long, endTime: Long): Float {
+    override suspend fun getTotalDistanceForPeriod(startTime: Long, endTime: Long): Float {
         return stepDao.getTotalDistanceForPeriod(startTime, endTime) ?: 0f
     }
 
@@ -100,7 +100,7 @@ class StepManager(private val context: Context) {
      * @param endTime Ende des Zeitraums in Millisekunden
      * @return Gesamtkalorienverbrauch oder 0
      */
-    suspend fun getTotalCaloriesForPeriod(startTime: Long, endTime: Long): Float {
+    override suspend fun getTotalCaloriesForPeriod(startTime: Long, endTime: Long): Float {
         return stepDao.getTotalCaloriesForPeriod(startTime, endTime) ?: 0f
     }
 }

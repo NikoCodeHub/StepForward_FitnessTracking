@@ -17,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class AchievementManager(private val context: Context) {
+class AchievementManager(private val context: Context) : IAchievementManager {
 
     private val achievementDao = AchievementDatabase.getDatabase(context).achievementDao()
     private val preferencesManager = PreferencesManager(context)
@@ -28,26 +28,26 @@ class AchievementManager(private val context: Context) {
         private const val NOTIFICATION_ID = 1001
     }
 
-    fun getAllAchievements(): LiveData<List<Achievement>> {
+    override fun getAllAchievements(): LiveData<List<Achievement>> {
         return achievementDao.getAllAchievements()
     }
 
-    fun getUnlockedAchievements(): LiveData<List<Achievement>> {
+    override fun getUnlockedAchievements(): LiveData<List<Achievement>> {
         return achievementDao.getUnlockedAchievements()
     }
 
-    fun getLockedAchievements(): LiveData<List<Achievement>> {
+    override fun getLockedAchievements(): LiveData<List<Achievement>> {
         return achievementDao.getLockedAchievements()
     }
 
-    fun getUnlockedAchievementCount(): LiveData<Int> {
+    override fun getUnlockedAchievementCount(): LiveData<Int> {
         return achievementDao.getUnlockedAchievementCount()
     }
 
     /**
      * Check if any new achievements should be unlocked based on the current step count
      */
-    fun checkForNewAchievements(totalSteps: Int) {
+    override fun checkForNewAchievements(totalSteps: Int) {
         ioScope.launch {
             val newlyUnlockedAchievements = achievementDao.getNewlyUnlockedAchievements(totalSteps)
 
@@ -58,14 +58,14 @@ class AchievementManager(private val context: Context) {
                 for (achievement in newlyUnlockedAchievements) {
                     achievementDao.unlockAchievement(achievement.id, currentTime)
 
-                    // Calculate user level based on unlocked achievements
-                    updateUserLevel()
-
                     // Show notification if enabled
                     if (preferencesManager.getWarningsEnabled()) {
                         showAchievementNotification(achievement)
                     }
                 }
+
+                // Calculate user level based on unlocked achievements
+                updateUserLevel()
             }
         }
     }
@@ -73,7 +73,7 @@ class AchievementManager(private val context: Context) {
     /**
      * Check if streak-based achievements should be unlocked
      */
-    fun checkStreakAchievements(currentStreak: Int) {
+    override fun checkStreakAchievements(currentStreak: Int) {
         ioScope.launch {
             when (currentStreak) {
                 3 -> unlockSpecificAchievement("Consistent Stepper")
@@ -85,20 +85,46 @@ class AchievementManager(private val context: Context) {
 
     private suspend fun unlockSpecificAchievement(title: String) {
         withContext(Dispatchers.IO) {
-            // This would need a custom query in AchievementDao if implemented
-            // For simplicity, assuming we can get newly unlocked achievements based on steps
-            // In a full implementation, you'd add a method to find and unlock by title
+            try {
+                // Finde das Achievement mit dem entsprechenden Titel
+                val achievement = achievementDao.getAchievementByTitle(title)
+
+                achievement?.let {
+                    if (!it.isUnlocked) {
+                        val currentTime = System.currentTimeMillis()
+                        val rowsUpdated = achievementDao.unlockAchievementByTitle(title, currentTime)
+
+                        if (rowsUpdated > 0) {
+                            // Show notification if enabled
+                            if (preferencesManager.getWarningsEnabled()) {
+                                showAchievementNotification(it)
+                            }
+
+                            // Update user level
+                            updateUserLevel()
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
-    private fun updateUserLevel() {
-        ioScope.launch {
-            // Simple level calculation: Level increases with every 2 achievements unlocked
-            val unlockedCount = achievementDao.getUnlockedAchievementCount().value ?: 0
-            val newLevel = (unlockedCount / 2) + 1
+    private suspend fun updateUserLevel() {
+        withContext(Dispatchers.IO) {
+            try {
+                // Get current unlocked count synchron
+                val unlockedCount = achievementDao.getUnlockedAchievementCountSync()
 
-            if (newLevel > preferencesManager.getUserLevel()) {
-                preferencesManager.updateUserLevel(newLevel)
+                // Simple level calculation: Level increases with every 2 achievements unlocked
+                val newLevel = (unlockedCount / 2) + 1
+
+                if (newLevel > preferencesManager.getUserLevel()) {
+                    preferencesManager.updateUserLevel(newLevel)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
         }
     }
@@ -138,6 +164,5 @@ class AchievementManager(private val context: Context) {
 
         // Show notification
         notificationManager.notify(NOTIFICATION_ID, notification)
-
     }
 }
