@@ -8,6 +8,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.example.stepforward_snapshot_10.controller.IStepController
 import com.example.stepforward_snapshot_10.controller.StepController
+import com.example.stepforward_snapshot_10.data.stepData.repository.IStepRepository
 import com.example.stepforward_snapshot_10.data.stepData.repository.StepRepository
 import com.example.stepforward_snapshot_10.service.AchievementManager
 import com.example.stepforward_snapshot_10.service.IAchievementManager
@@ -41,7 +42,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
     private val stepManager: IStepManager = StepManager(application.applicationContext)
     private val stepController: IStepController = StepController(application.applicationContext, stepManager)
     private val preferencesManager: IPreferencesManager  = PreferencesManager(application.applicationContext)
-    private val stepRepository = StepRepository()
+    private val stepRepository : IStepRepository = StepRepository()
 
     // Achievement Manager hinzufügen
     private val achievementManager: IAchievementManager  = AchievementManager(application.applicationContext)

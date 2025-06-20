@@ -9,9 +9,9 @@ import kotlinx.coroutines.withContext
 /**
  * Repository class to handle server communication
  */
-class StepRepository {
+class StepRepository : IStepRepository {
     private val api = StepApiService.create()
-    private val TAG = "com.example.stepforward_snapshot_10.data.stepData.repository.StepRepository"
+    private val TAG = "StepRepository"
 
     /**
      * Uploads step data to the server
@@ -19,7 +19,7 @@ class StepRepository {
      * @param steps Current step count
      * @return Pair of success status and message
      */
-    suspend fun uploadSteps(name: String, steps: Int): Pair<Boolean, String> {
+    override suspend fun uploadSteps(name: String, steps: Int): Pair<Boolean, String> {
         return withContext(Dispatchers.IO) {
             try {
                 val request = StepUploadRequest(name, steps)
