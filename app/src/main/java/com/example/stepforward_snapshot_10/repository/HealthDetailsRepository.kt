@@ -1,0 +1,4 @@
+package com.example.stepforward_snapshot_10.repository
+
+class HealthDetailsRepository {
+}

@@ -10,16 +10,19 @@ import androidx.core.app.NotificationCompat
 import androidx.lifecycle.LiveData
 import com.example.stepforward_snapshot_10.R
 import com.example.stepforward_snapshot_10.data.achievement.Achievement
-import com.example.stepforward_snapshot_10.data.achievement.AchievementDatabase
+import com.example.stepforward_snapshot_10.repository.IAchievementRepository
+
 import com.example.stepforward_snapshot_10.ui.settings.activities.AchievementsActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class AchievementManager(private val context: Context) : IAchievementManager {
+class AchievementManager(
+    private val context: Context,
+    private val achievementRepository: IAchievementRepository
+) : IAchievementManager {
 
-    private val achievementDao = AchievementDatabase.getDatabase(context).achievementDao()
     private val preferencesManager = PreferencesManager(context)
     private val ioScope = CoroutineScope(Dispatchers.IO)
 
@@ -29,19 +32,19 @@ class AchievementManager(private val context: Context) : IAchievementManager {
     }
 
     override fun getAllAchievements(): LiveData<List<Achievement>> {
-        return achievementDao.getAllAchievements()
+        return achievementRepository.getAllAchievements()
     }
 
     override fun getUnlockedAchievements(): LiveData<List<Achievement>> {
-        return achievementDao.getUnlockedAchievements()
+        return achievementRepository.getUnlockedAchievements()
     }
 
     override fun getLockedAchievements(): LiveData<List<Achievement>> {
-        return achievementDao.getLockedAchievements()
+        return achievementRepository.getLockedAchievements()
     }
 
     override fun getUnlockedAchievementCount(): LiveData<Int> {
-        return achievementDao.getUnlockedAchievementCount()
+        return achievementRepository.getUnlockedAchievementCount()
     }
 
     /**
@@ -49,14 +52,14 @@ class AchievementManager(private val context: Context) : IAchievementManager {
      */
     override fun checkForNewAchievements(totalSteps: Int) {
         ioScope.launch {
-            val newlyUnlockedAchievements = achievementDao.getNewlyUnlockedAchievements(totalSteps)
+            val newlyUnlockedAchievements = achievementRepository.getNewlyUnlockedAchievements(totalSteps)
 
             if (newlyUnlockedAchievements.isNotEmpty()) {
                 val currentTime = System.currentTimeMillis()
 
                 // Unlock achievements in the database
                 for (achievement in newlyUnlockedAchievements) {
-                    achievementDao.unlockAchievement(achievement.id, currentTime)
+                    achievementRepository.unlockAchievement(achievement.id, currentTime)
 
                     // Show notification if enabled
                     if (preferencesManager.getWarningsEnabled()) {
@@ -86,13 +89,12 @@ class AchievementManager(private val context: Context) : IAchievementManager {
     private suspend fun unlockSpecificAchievement(title: String) {
         withContext(Dispatchers.IO) {
             try {
-                // Finde das Achievement mit dem entsprechenden Titel
-                val achievement = achievementDao.getAchievementByTitle(title)
+                val achievement = achievementRepository.getAchievementByTitle(title)
 
                 achievement?.let {
                     if (!it.isUnlocked) {
                         val currentTime = System.currentTimeMillis()
-                        val rowsUpdated = achievementDao.unlockAchievementByTitle(title, currentTime)
+                        val rowsUpdated = achievementRepository.unlockAchievementByTitle(title, currentTime)
 
                         if (rowsUpdated > 0) {
                             // Show notification if enabled
@@ -114,8 +116,7 @@ class AchievementManager(private val context: Context) : IAchievementManager {
     private suspend fun updateUserLevel() {
         withContext(Dispatchers.IO) {
             try {
-                // Get current unlocked count synchron
-                val unlockedCount = achievementDao.getUnlockedAchievementCountSync()
+                val unlockedCount = achievementRepository.getUnlockedAchievementCountSync()
 
                 // Simple level calculation: Level increases with every 2 achievements unlocked
                 val newLevel = (unlockedCount / 2) + 1

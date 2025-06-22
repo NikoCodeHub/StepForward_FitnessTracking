@@ -9,13 +9,17 @@ import androidx.lifecycle.Observer
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.stepforward_snapshot_10.R
+import com.example.stepforward_snapshot_10.controller.AchievementController
+import com.example.stepforward_snapshot_10.controller.IAchievementController
 import com.example.stepforward_snapshot_10.data.achievement.Achievement
+import com.example.stepforward_snapshot_10.data.achievement.AchievementDatabase
+import com.example.stepforward_snapshot_10.repository.AchievementRepository
 import com.example.stepforward_snapshot_10.service.AchievementManager
 import com.example.stepforward_snapshot_10.service.PreferencesManager
 
 class AchievementsActivity : AppCompatActivity() {
 
-    private lateinit var achievementManager: AchievementManager
+    private lateinit var achievementController: IAchievementController
     private lateinit var preferencesManager: PreferencesManager
 
     private lateinit var levelText: TextView
@@ -27,9 +31,8 @@ class AchievementsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_achievements)
 
-        // Initialize managers
-        achievementManager = AchievementManager(this)
-        preferencesManager = PreferencesManager(this)
+        // Initialize components with dependency injection
+        initializeDependencies()
 
         // Initialize UI components
         levelText = findViewById(R.id.tv_level)
@@ -50,6 +53,21 @@ class AchievementsActivity : AppCompatActivity() {
         loadAchievements()
     }
 
+    private fun initializeDependencies() {
+        // Create repository
+        val database = AchievementDatabase.getDatabase(this)
+        val achievementRepository = AchievementRepository(database.achievementDao())
+
+        // Create manager
+        val achievementManager = AchievementManager(this, achievementRepository)
+
+        // Create controller
+        achievementController = AchievementController(achievementRepository, achievementManager)
+
+        // Create preferences manager
+        preferencesManager = PreferencesManager(this)
+    }
+
     private fun loadUserInfo() {
         val level = preferencesManager.getUserLevel()
         val streak = preferencesManager.getCurrentStreak()
@@ -60,7 +78,7 @@ class AchievementsActivity : AppCompatActivity() {
     }
 
     private fun loadAchievements() {
-        achievementManager.getAllAchievements().observe(this, Observer { achievements ->
+        achievementController.getAllAchievements().observe(this, Observer { achievements ->
             achievementAdapter.setAchievements(achievements)
         })
     }

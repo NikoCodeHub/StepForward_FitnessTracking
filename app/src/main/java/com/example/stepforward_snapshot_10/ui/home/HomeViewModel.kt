@@ -6,10 +6,16 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
+import com.example.stepforward_snapshot_10.controller.AchievementController
+import com.example.stepforward_snapshot_10.controller.IAchievementController
 import com.example.stepforward_snapshot_10.controller.IStepController
 import com.example.stepforward_snapshot_10.controller.StepController
-import com.example.stepforward_snapshot_10.data.stepData.repository.IStepRepository
-import com.example.stepforward_snapshot_10.data.stepData.repository.StepRepository
+import com.example.stepforward_snapshot_10.data.achievement.AchievementDatabase
+import com.example.stepforward_snapshot_10.data.stepData.StepDatabase
+import com.example.stepforward_snapshot_10.repository.AchievementRepository
+import com.example.stepforward_snapshot_10.repository.IAchievementRepository
+import com.example.stepforward_snapshot_10.repository.IStepRepository
+import com.example.stepforward_snapshot_10.repository.StepRepository
 import com.example.stepforward_snapshot_10.service.AchievementManager
 import com.example.stepforward_snapshot_10.service.IAchievementManager
 import com.example.stepforward_snapshot_10.service.IPreferencesManager
@@ -41,11 +47,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
     // Services und Controller mit Interfaces
     private val stepManager: IStepManager = StepManager(application.applicationContext)
     private val stepController: IStepController = StepController(application.applicationContext, stepManager)
-    private val preferencesManager: IPreferencesManager  = PreferencesManager(application.applicationContext)
-    private val stepRepository : IStepRepository = StepRepository()
+    private val preferencesManager: IPreferencesManager = PreferencesManager(application.applicationContext)
+    private val stepRepository: IStepRepository = StepRepository()
 
-    // Achievement Manager hinzufügen
-    private val achievementManager: IAchievementManager  = AchievementManager(application.applicationContext)
+    // Achievement-Komponenten initialisieren*
+    private val database = AchievementDatabase.getDatabase(application.applicationContext)
+    private val achievementRepository: IAchievementRepository = AchievementRepository(database.achievementDao())
+    private val achievementManager: IAchievementManager = AchievementManager(application.applicationContext, achievementRepository)
+    private val achievementController: IAchievementController = AchievementController(achievementRepository, achievementManager)
 
     // Konfigurationswerte
     private val CALORIES_PER_STEP = 0.04 // Durchschnittlicher Kalorienverbrauch pro Schritt
@@ -140,12 +149,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
     private fun checkAchievements(totalSteps: Int) {
         viewModelScope.launch {
             try {
-                // Schritt-basierte Achievements prüfen
-                achievementManager.checkForNewAchievements(totalSteps)
+                // Schritt-basierte Achievements über Controller prüfen
+                achievementController.checkAndUnlockStepAchievements(totalSteps)
 
                 // Streak-basierte Achievements prüfen
                 val currentStreak = preferencesManager.getCurrentStreak()
-                achievementManager.checkStreakAchievements(currentStreak)
+                achievementController.checkAndUnlockStreakAchievements(currentStreak)
 
                 Log.d(TAG, "Achievement-Prüfung durchgeführt für $totalSteps Schritte, Streak: $currentStreak")
             } catch (e: Exception) {
@@ -197,6 +206,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
      */
     fun getStepGoal(): Int {
         return _dailyStepGoal.value ?: preferencesManager.getDailyStepGoal()
+    }
+
+    /**
+     * Gibt Zugriff auf den AchievementController für andere Komponenten
+     */
+    fun getAchievementController(): IAchievementController {
+        return achievementController
     }
 
     /**
