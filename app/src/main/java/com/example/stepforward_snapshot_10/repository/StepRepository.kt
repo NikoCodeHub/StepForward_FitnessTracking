@@ -1,4 +1,4 @@
-package com.example.stepforward_snapshot_10.data.stepData.repository
+package com.example.stepforward_snapshot_10.repository
 
 import android.util.Log
 import com.example.stepforward_snapshot_10.service.StepApiService
