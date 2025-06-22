@@ -235,10 +235,11 @@
                         android:layout_width="64dp"
                         android:layout_height="64dp"
                         android:src="@drawable/ic_trophy"
-                        app:tint="#4CAF50"
+                        app:layout_constraintBottom_toBottomOf="@id/btn_view_achievements"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintBottom_toBottomOf="@id/btn_view_achievements" />
+                        app:layout_constraintVertical_bias="1.0"
+                        app:tint="#4CAF50" />
 
                     <Button
                         android:id="@+id/btn_view_achievements"

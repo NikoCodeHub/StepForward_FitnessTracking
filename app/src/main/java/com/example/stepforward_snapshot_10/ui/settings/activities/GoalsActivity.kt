@@ -8,11 +8,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.example.stepforward_snapshot_10.R
-import com.example.stepforward_snapshot_10.service.PreferencesManager
+import com.example.stepforward_snapshot_10.controller.ISettingsController
+import com.example.stepforward_snapshot_10.controller.SettingsController
 
 class GoalsActivity : AppCompatActivity() {
 
-    private lateinit var preferencesManager: PreferencesManager
+    private lateinit var settingsController: ISettingsController
 
     private lateinit var dailyGoalSeekBar: SeekBar
     private lateinit var weeklyGoalSeekBar: SeekBar
@@ -28,7 +29,8 @@ class GoalsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_goals)
 
-        preferencesManager = PreferencesManager(this)
+        // Verwende Interface für lose Kopplung
+        settingsController = SettingsController(this)
 
         // Initialize UI components
         dailyGoalSeekBar = findViewById(R.id.seekbar_daily_goal)
@@ -55,12 +57,18 @@ class GoalsActivity : AppCompatActivity() {
         dailyGoalSeekBar.max = 17000
         dailyGoalSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                val value = progress + 100 // Minimum 3,000 steps
+                val value = progress + 3000 // Minimum 3,000 steps
                 dailyGoalValueText.text = String.format("%,d steps", value)
 
                 // Auto-update weekly and monthly goals based on daily
-                weeklyGoalSeekBar.progress = (progress * 7) - 21000
-                monthlyGoalSeekBar.progress = (progress * 30) - 90000
+                val weeklyValue = value * 7
+                val monthlyValue = value * 30
+
+                weeklyGoalSeekBar.progress = (weeklyValue - 21000).coerceAtLeast(0)
+                monthlyGoalSeekBar.progress = (monthlyValue - 90000).coerceAtLeast(0)
+
+                weeklyGoalValueText.text = String.format("%,d steps", weeklyValue)
+                monthlyGoalValueText.text = String.format("%,d steps", monthlyValue)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar) {}
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
@@ -90,9 +98,9 @@ class GoalsActivity : AppCompatActivity() {
     }
 
     private fun loadSavedGoals() {
-        val dailyGoal = preferencesManager.getDailyStepGoal()
-        val weeklyGoal = preferencesManager.getWeeklyStepGoal()
-        val monthlyGoal = preferencesManager.getMonthlyStepGoal()
+        val dailyGoal = settingsController.getDailyStepGoal()
+        val weeklyGoal = settingsController.getWeeklyStepGoal()
+        val monthlyGoal = settingsController.getMonthlyStepGoal()
 
         // Set seekbar positions and text values
         dailyGoalSeekBar.progress = (dailyGoal - 3000).coerceAtLeast(0)
@@ -115,9 +123,13 @@ class GoalsActivity : AppCompatActivity() {
         val weeklyGoal = weeklyGoalSeekBar.progress + 21000
         val monthlyGoal = monthlyGoalSeekBar.progress + 90000
 
-        preferencesManager.setStepGoals(dailyGoal, weeklyGoal, monthlyGoal)
-
-        Toast.makeText(this, "Goals saved successfully!", Toast.LENGTH_SHORT).show()
-        finish()
+        // Validierung über den Controller
+        if (settingsController.validateStepGoals(dailyGoal, weeklyGoal, monthlyGoal)) {
+            settingsController.setStepGoals(dailyGoal, weeklyGoal, monthlyGoal)
+            Toast.makeText(this, "Goals saved successfully!", Toast.LENGTH_SHORT).show()
+            finish()
+        } else {
+            Toast.makeText(this, "Invalid goal values. Please check your input.", Toast.LENGTH_SHORT).show()
+        }
     }
 }

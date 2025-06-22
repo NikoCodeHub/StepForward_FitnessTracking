@@ -6,12 +6,13 @@ import android.widget.ImageButton
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.example.stepforward_snapshot_10.R
-import com.example.stepforward_snapshot_10.service.PreferencesManager
+import com.example.stepforward_snapshot_10.controller.ISettingsController
+import com.example.stepforward_snapshot_10.controller.SettingsController
 import com.google.android.material.textfield.TextInputEditText
 
 class HealthDetailsActivity : AppCompatActivity() {
 
-    private lateinit var preferencesManager: PreferencesManager
+    private lateinit var settingsController: ISettingsController
 
     private lateinit var firstNameInput: TextInputEditText
     private lateinit var lastNameInput: TextInputEditText
@@ -25,7 +26,8 @@ class HealthDetailsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_health_details)
 
-        preferencesManager = PreferencesManager(this)
+        // Verwende Interface für lose Kopplung
+        settingsController = SettingsController(this)
 
         firstNameInput = findViewById(R.id.edit_first_name)
         lastNameInput = findViewById(R.id.edit_last_name)
@@ -41,38 +43,47 @@ class HealthDetailsActivity : AppCompatActivity() {
             saveData()
         }
 
-        // Change Button to ImageButton to match the actual view type
         findViewById<ImageButton>(R.id.back_button)?.setOnClickListener {
             finish()
         }
     }
 
     private fun loadSavedData() {
-        firstNameInput.setText(preferencesManager.getFirstName())
-        lastNameInput.setText(preferencesManager.getLastName())
-        ageInput.setText(preferencesManager.getAge().takeIf { it > 0 }?.toString() ?: "")
-        weightInput.setText(preferencesManager.getWeight().takeIf { it > 0f }?.toString() ?: "")
-        heightInput.setText(preferencesManager.getHeight().takeIf { it > 0 }?.toString() ?: "")
-        bloodTypeInput.setText(preferencesManager.getBloodType())
+        firstNameInput.setText(settingsController.getFirstName())
+        lastNameInput.setText(settingsController.getLastName())
+
+        val age = settingsController.getAge()
+        ageInput.setText(if (age > 0) age.toString() else "")
+
+        val weight = settingsController.getWeight()
+        weightInput.setText(if (weight > 0f) weight.toString() else "")
+
+        val height = settingsController.getHeight()
+        heightInput.setText(if (height > 0) height.toString() else "")
+
+        bloodTypeInput.setText(settingsController.getBloodType())
     }
 
     private fun saveData() {
         val firstName = firstNameInput.text?.toString()?.trim() ?: ""
         val lastName = lastNameInput.text?.toString()?.trim() ?: ""
-        val age = ageInput.text?.toString()?.toIntOrNull() ?: -1
-        val weight = weightInput.text?.toString()?.toFloatOrNull() ?: -1f
-        val height = heightInput.text?.toString()?.toIntOrNull() ?: -1
+        val age = ageInput.text?.toString()?.toIntOrNull() ?: 0
+        val weight = weightInput.text?.toString()?.toFloatOrNull() ?: 0f
+        val height = heightInput.text?.toString()?.toIntOrNull() ?: 0
         val bloodType = bloodTypeInput.text?.toString()?.trim() ?: ""
 
-        if (firstName.isBlank() || lastName.isBlank() || age <= 0 || weight <= 0f || height <= 0 || bloodType.isBlank()) {
+        // Validierung über den Controller
+        if (settingsController.validateHealthDetails(firstName, lastName, age, weight, height, bloodType)) {
+            // Erst den Namen setzen
+            settingsController.setUserName(firstName, lastName)
+
+            // Dann die Gesundheitsdaten (gender wird erstmal leer gelassen)
+            settingsController.setHealthDetails(height, weight, age, "", bloodType)
+
+            Toast.makeText(this, "Health details saved successfully!", Toast.LENGTH_SHORT).show()
+            finish()
+        } else {
             Toast.makeText(this, "Please fill in all fields correctly.", Toast.LENGTH_SHORT).show()
-            return
         }
-
-        preferencesManager.setUserName(firstName, lastName)
-        preferencesManager.setHealthDetails(height, weight, age, gender = "", bloodType = bloodType)
-
-        Toast.makeText(this, "Health details saved successfully!", Toast.LENGTH_SHORT).show()
-        finish()
     }
 }

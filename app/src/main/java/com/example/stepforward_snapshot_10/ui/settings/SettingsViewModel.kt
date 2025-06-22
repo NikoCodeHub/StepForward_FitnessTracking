@@ -5,12 +5,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.example.stepforward_snapshot_10.service.PreferencesManager
+import com.example.stepforward_snapshot_10.controller.ISettingsController
+import com.example.stepforward_snapshot_10.controller.SettingsController
 import kotlinx.coroutines.launch
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val preferencesManager = PreferencesManager(application.applicationContext)
+    private val settingsController: ISettingsController = SettingsController(application.applicationContext)
 
     // LiveData für die UI
     private val _bmi = MutableLiveData<Double>()
@@ -27,23 +28,55 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private val TAG = "SettingsViewModel"
 
+    // Callback-Implementierung für Settings-Änderungen
+    private val settingsChangeListener = object : ISettingsController.OnSettingsChangeListener {
+        override fun onBMICalculated(bmi: Double) {
+            _bmi.value = bmi
+        }
+
+        override fun onGoalsUpdated(dailyGoal: Int, weeklyGoal: Int, monthlyGoal: Int) {
+            _dailyGoal.value = dailyGoal
+        }
+
+        override fun onUserProfileUpdated(firstName: String, lastName: String) {
+            // Optional: Weitere UI-Updates wenn Profil aktualisiert wird
+        }
+
+        override fun onHealthDetailsUpdated() {
+            // BMI wird automatisch über onBMICalculated aktualisiert
+        }
+
+        override fun onWarningsSettingChanged(enabled: Boolean) {
+            _warningsEnabled.value = enabled
+        }
+    }
+
+    init {
+        // Registriere den Listener
+        settingsController.setOnSettingsChangeListener(settingsChangeListener)
+    }
+
     /**
-     * Loads all settings data from preferences and updates LiveData values
+     * Loads all settings data from controller and updates LiveData values
      */
     fun loadSettingsData() {
         viewModelScope.launch {
             try {
-                // Load and calculate BMI
-                loadBmiData()
+                // Load BMI
+                val calculatedBmi = settingsController.calculateBMI()
+                _bmi.value = calculatedBmi
 
                 // Load goals data
-                loadGoalsData()
+                _dailyGoal.value = settingsController.getDailyStepGoal()
 
                 // Load achievements data
-                loadAchievementsData()
+                _achievementsText.value = settingsController.getAchievementsText()
 
                 // Load warnings setting
-                _warningsEnabled.value = preferencesManager.getWarningsEnabled()
+                _warningsEnabled.value = settingsController.getWarningsEnabled()
+
+                // Alternativ: Alle Settings über den Controller laden
+                // settingsController.loadAllSettings()
 
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -52,44 +85,51 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Loads health data and calculates BMI
-     */
-    private fun loadBmiData() {
-        val height = preferencesManager.getHeight() // in cm
-        val weight = preferencesManager.getWeight() // in kg
-
-        // Calculate BMI (weight in kg / (height in m)²)
-        val calculatedBmi = if (height > 0) {
-            val heightInMeters = height / 100.0
-            weight / (heightInMeters * heightInMeters)
-        } else {
-            0.0
-        }
-
-        _bmi.value = calculatedBmi
-    }
-
-    /**
-     * Loads goals data from preferences
-     */
-    private fun loadGoalsData() {
-        _dailyGoal.value = preferencesManager.getDailyStepGoal()
-    }
-
-    /**
-     * Loads achievements data from preferences
-     */
-    private fun loadAchievementsData() {
-        val level = preferencesManager.getUserLevel()
-        val streak = preferencesManager.getCurrentStreak()
-        _achievementsText.value = String.format("Level: %d (Streak: %d days)", level, streak)
-    }
-
-    /**
-     * Updates warnings enabled setting in preferences
+     * Updates warnings enabled setting via controller
      */
     fun setWarningsEnabled(enabled: Boolean) {
-        preferencesManager.setWarningsEnabled(enabled)
-        _warningsEnabled.value = enabled
+        settingsController.setWarningsEnabled(enabled)
+        // Der Callback wird automatisch aufgerufen und die LiveData aktualisiert
+    }
+
+    /**
+     * Gibt zusätzliche Informationen über den BMI zurück
+     */
+    fun getBMICategory(): String {
+        val bmiValue = _bmi.value ?: 0.0
+        return if (settingsController is SettingsController) {
+            settingsController.getBMICategory(bmiValue)
+        } else {
+            // Fallback für Interface-Implementierung
+            when {
+                bmiValue < 18.5 -> "Untergewicht"
+                bmiValue < 25 -> "Normalgewicht"
+                bmiValue < 30 -> "Übergewicht"
+                else -> "Adipositas"
+            }
+        }
+    }
+
+    /**
+     * Überprüft, ob ein vollständiges Gesundheitsprofil vorhanden ist
+     */
+    fun hasCompleteHealthProfile(): Boolean {
+        return if (settingsController is SettingsController) {
+            settingsController.hasCompleteHealthProfile()
+        } else {
+            // Fallback für Interface-Implementierung
+            settingsController.getFirstName().isNotBlank() &&
+                    settingsController.getLastName().isNotBlank() &&
+                    settingsController.getAge() > 0 &&
+                    settingsController.getWeight() > 0 &&
+                    settingsController.getHeight() > 0 &&
+                    settingsController.getBloodType().isNotBlank()
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        // Entferne den Listener beim Aufräumen
+        settingsController.setOnSettingsChangeListener(null)
     }
 }
