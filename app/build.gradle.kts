@@ -18,6 +18,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    packaging {
+        resources {
+            excludes += "META-INF/LICENSE.md"
+            excludes += "META-INF/LICENSE-notice.md"
+            excludes += "META-INF/DEPENDENCIES"
+            excludes += "META-INF/*.kotlin_module"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -38,6 +47,13 @@ android {
     buildFeatures {
         viewBinding = true
     }
+
+    // WICHTIG: Für bessere Test-Performance
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 dependencies {
@@ -56,33 +72,9 @@ dependencies {
     implementation(libs.androidx.room.runtime.android)
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.work.runtime.ktx)
+    androidTestImplementation(libs.junit.jupiter)
 
     kapt(libs.androidx.room.compiler)
-
-    // Test Dependencies
-    testImplementation(libs.junit)
-    testImplementation(libs.androidx.arch.core.testing)
-    testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.androidx.room.testing)
-    testImplementation(libs.robolectric)
-
-    // NEU: Service Layer Test Dependencies
-    testImplementation(libs.mockk)
-    testImplementation(libs.mockwebserver)
-    testImplementation(libs.truth)
-
-    // Android Test Dependencies
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(libs.androidx.test.core)
-    androidTestImplementation(libs.androidx.test.runner)
-    androidTestImplementation(libs.androidx.test.rules)
-    androidTestImplementation(libs.androidx.arch.core.testing)
-    androidTestImplementation(libs.kotlinx.coroutines.test)
-    androidTestImplementation(libs.androidx.room.testing)
-
-    // NEU: Android Service Layer Test Dependencies
-    androidTestImplementation(libs.mockk.android)
 
     // --- Networking-Dependencies ---
     implementation(libs.retrofit)
@@ -90,6 +82,64 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.loggingInterceptor)
     implementation(libs.gson)
+
+    // =================================================================
+    // UNIT TEST DEPENDENCIES (testImplementation)
+    // =================================================================
+
+    // Basic Test Framework
+    testImplementation(libs.junit)
+
+    // AndroidX Testing
+    testImplementation(libs.androidx.arch.core.testing) // InstantTaskExecutorRule
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.runner)
+    testImplementation(libs.androidx.test.rules)
+
+    // Coroutines Testing
+    testImplementation(libs.kotlinx.coroutines.test) // StandardTestDispatcher, runTest
+
+    // Room Testing
+    testImplementation(libs.androidx.room.testing)
+
+    // Robolectric (für Android Context in Unit Tests)
+    testImplementation(libs.robolectric)
+
+    // MockK (Mocking Framework)
+    testImplementation(libs.mockk)
+
+    // Truth (Assertion Library - optional, aber empfohlen)
+    testImplementation(libs.truth)
+
+    // Mockito (falls du es zusätzlich zu MockK verwenden möchtest)
+    testImplementation(libs.mockito.core)
+    testImplementation(libs.mockito.inline)
+
+
+    // AndroidX Test Framework
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+
+    // Arch Testing
+    androidTestImplementation(libs.androidx.arch.core.testing)
+
+    // Coroutines Testing
+    androidTestImplementation(libs.kotlinx.coroutines.test)
+
+    // Room Testing
+    androidTestImplementation(libs.androidx.room.testing)
+
+    // MockK für Android Tests
+    androidTestImplementation(libs.mockk.android)
+
+    // Mockito für Android Tests
+    androidTestImplementation(libs.mockito.android)
+
+    // Truth für Android Tests
+    androidTestImplementation(libs.truth)
 }
 
 kapt {
