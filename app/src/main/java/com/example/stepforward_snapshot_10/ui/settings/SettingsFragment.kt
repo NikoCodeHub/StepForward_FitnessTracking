@@ -1,4 +1,4 @@
-package com.example.stepforward.ui.settings
+package com.example.stepforward_snapshot_10.ui.settings
 
 import android.content.Intent
 import android.os.Bundle
@@ -10,10 +10,10 @@ import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-import com.example.stepforward.R
-import com.example.stepforward.ui.settings.activities.AchievementsActivity
-import com.example.stepforward.ui.settings.activities.GoalsActivity
-import com.example.stepforward.ui.settings.activities.HealthDetailsActivity
+import com.example.stepforward_snapshot_10.R
+import com.example.stepforward_snapshot_10.ui.settings.activities.AchievementsActivity
+import com.example.stepforward_snapshot_10.ui.settings.activities.GoalsActivity
+import com.example.stepforward_snapshot_10.ui.settings.activities.HealthDetailsActivity
 
 class SettingsFragment : Fragment() {
 

@@ -1,10 +1,10 @@
-package com.example.stepforward.service
+package com.example.stepforward_snapshot_10.service
 
 import android.content.Context
 import android.util.Log
 import androidx.lifecycle.LiveData
-import com.example.stepforward.data.stepData.StepData
-import com.example.stepforward.data.stepData.StepDatabase
+import com.example.stepforward_snapshot_10.data.stepData.StepData
+import com.example.stepforward_snapshot_10.data.stepData.StepDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

@@ -1,10 +1,10 @@
-package com.example.stepforward.service
+package com.example.stepforward_snapshot_10.service
 
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.room.Room
-import com.example.stepforward.data.healthData.HealthDetails
-import com.example.stepforward.data.healthData.HealthDetailsDatabase
+import com.example.stepforward_snapshot_10.data.healthData.HealthDetails
+import com.example.stepforward_snapshot_10.data.healthData.HealthDetailsDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

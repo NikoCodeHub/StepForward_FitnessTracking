@@ -1,8 +1,8 @@
-package com.example.stepforward.repository
+package com.example.stepforward_snapshot_10.repository
 
 import android.util.Log
-import com.example.stepforward.service.StepApiService
-import com.example.stepforward.service.StepUploadRequest
+import com.example.stepforward_snapshot_10.service.StepApiService
+import com.example.stepforward_snapshot_10.service.StepUploadRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

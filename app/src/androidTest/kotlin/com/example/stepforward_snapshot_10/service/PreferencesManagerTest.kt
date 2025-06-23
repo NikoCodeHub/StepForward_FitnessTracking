@@ -1,10 +1,10 @@
-package com.example.stepforward.service
+package com.example.stepforward_snapshot_10.service
 
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import com.example.stepforward.data.healthData.HealthDetails
-import com.example.stepforward.data.healthData.HealthDetailsDao
+import com.example.stepforward_snapshot_10.data.healthData.HealthDetails
+import com.example.stepforward_snapshot_10.data.healthData.HealthDetailsDao
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineDispatcher
 import org.junit.Before

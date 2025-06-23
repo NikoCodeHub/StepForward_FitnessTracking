@@ -1,11 +1,11 @@
-package com.example.stepforward.service
+package com.example.stepforward_snapshot_10.service
 
 import android.content.Context
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import com.example.stepforward.data.stepData.StepData
-import com.example.stepforward.data.stepData.StepDao
+import com.example.stepforward_snapshot_10.data.stepData.StepData
+import com.example.stepforward_snapshot_10.data.stepData.StepDao
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineDispatcher
 import kotlinx.coroutines.test.runBlockingTest

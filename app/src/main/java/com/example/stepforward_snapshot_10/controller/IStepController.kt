@@ -1,4 +1,4 @@
-package com.example.stepforward.controller
+package com.example.stepforward_snapshot_10.controller
 
 /**
  * Interface für die Schrittzähler-Controller-Funktionalität.

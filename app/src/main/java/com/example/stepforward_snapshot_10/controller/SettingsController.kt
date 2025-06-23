@@ -1,11 +1,11 @@
-package com.example.stepforward.controller
+package com.example.stepforward_snapshot_10.controller
 
 import android.content.Context
 import android.util.Log
-import com.example.stepforward.repository.HealthDetailsRepository
-import com.example.stepforward.repository.IHealthDetailsRepository
-import com.example.stepforward.service.IPreferencesManager
-import com.example.stepforward.service.PreferencesManager
+import com.example.stepforward_snapshot_10.repository.HealthDetailsRepository
+import com.example.stepforward_snapshot_10.repository.IHealthDetailsRepository
+import com.example.stepforward_snapshot_10.service.IPreferencesManager
+import com.example.stepforward_snapshot_10.service.PreferencesManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

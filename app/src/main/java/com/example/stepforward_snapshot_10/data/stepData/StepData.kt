@@ -1,4 +1,4 @@
-package com.example.stepforward.data.stepData
+package com.example.stepforward_snapshot_10.data.stepData
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey

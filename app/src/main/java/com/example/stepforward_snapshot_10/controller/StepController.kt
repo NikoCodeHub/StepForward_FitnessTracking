@@ -1,4 +1,4 @@
-package com.example.stepforward.controller
+package com.example.stepforward_snapshot_10.controller
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -7,7 +7,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.util.Log
-import com.example.stepforward.service.IStepManager
+import com.example.stepforward_snapshot_10.service.IStepManager
 import java.util.Calendar
 
 /**
