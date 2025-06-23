@@ -1,7 +1,7 @@
-package com.example.stepforward.controller
+package com.example.stepforward_snapshot_10.controller
 
 import androidx.lifecycle.LiveData
-import com.example.stepforward.data.achievement.Achievement
+import com.example.stepforward_snapshot_10.data.achievement.Achievement
 
 interface IAchievementController {
 

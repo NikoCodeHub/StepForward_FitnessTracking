@@ -1,7 +1,7 @@
-package com.example.stepforward.repository
+package com.example.stepforward_snapshot_10.repository
 
 import androidx.lifecycle.LiveData
-import com.example.stepforward.data.healthData.HealthDetails
+import com.example.stepforward_snapshot_10.data.healthData.HealthDetails
 
 /**
  * Interface für die Gesundheitsdaten-Repository-Funktionalität.

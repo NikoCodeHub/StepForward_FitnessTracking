@@ -1,9 +1,9 @@
-package com.example.stepforward.repository
+package com.example.stepforward_snapshot_10.repository
 
 import android.content.Context
 import androidx.lifecycle.LiveData
-import com.example.stepforward.data.healthData.HealthDetails
-import com.example.stepforward.data.healthData.HealthDetailsDatabase
+import com.example.stepforward_snapshot_10.data.healthData.HealthDetails
+import com.example.stepforward_snapshot_10.data.healthData.HealthDetailsDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

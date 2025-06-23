@@ -1,13 +1,13 @@
-package com.example.stepforward.ui.settings.activities
+package com.example.stepforward_snapshot_10.ui.settings.activities
 
 import android.os.Bundle
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.example.stepforward.R
-import com.example.stepforward.controller.ISettingsController
-import com.example.stepforward.controller.SettingsController
+import com.example.stepforward_snapshot_10.R
+import com.example.stepforward_snapshot_10.controller.ISettingsController
+import com.example.stepforward_snapshot_10.controller.SettingsController
 import com.google.android.material.textfield.TextInputEditText
 
 class HealthDetailsActivity : AppCompatActivity() {
