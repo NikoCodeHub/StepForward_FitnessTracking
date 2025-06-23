@@ -1,4 +1,4 @@
-package com.example.stepforward.ui.history
+package com.example.stepforward_snapshot_10.ui.history
 
 import android.os.Bundle
 import android.util.Log
@@ -9,19 +9,20 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-import com.example.stepforward.R
+import com.example.stepforward_snapshot_10.R
 
 class HistoryFragment : Fragment() {
 
     private lateinit var todayStepsTextView: TextView
     private lateinit var weekStepsTextView: TextView
+    private lateinit var monthStepsTextView: TextView
     private lateinit var yearStepsTextView: TextView
     private lateinit var allTimeStepsTextView: TextView
 
     private lateinit var todayChartView: HistoryChartView
     private lateinit var weekChartView: HistoryChartView
+    private lateinit var monthChartView: HistoryChartView  // FIXED: Hinzugefügt
     private lateinit var yearChartView: HistoryChartView
-    private lateinit var allTimeChartView: HistoryChartView
 
     private lateinit var viewModel: HistoryViewModel
 
@@ -37,13 +38,20 @@ class HistoryFragment : Fragment() {
         // UI-Elemente initialisieren
         todayStepsTextView = root.findViewById(R.id.today_steps_value)
         weekStepsTextView = root.findViewById(R.id.week_steps_value)
+        monthStepsTextView = root.findViewById(R.id.month_steps_value)
         yearStepsTextView = root.findViewById(R.id.year_steps_value)
         allTimeStepsTextView = root.findViewById(R.id.all_time_steps_value)
 
         todayChartView = root.findViewById(R.id.today_chart)
         weekChartView = root.findViewById(R.id.week_chart)
+        monthChartView = root.findViewById(R.id.month_chart)  // FIXED: Korrigiert
         yearChartView = root.findViewById(R.id.year_chart)
-        allTimeChartView = root.findViewById(R.id.all_time_chart)
+
+        // FIXED: Chart-Typen setzen
+        todayChartView.setChartType(HistoryChartView.ChartType.DAY)
+        weekChartView.setChartType(HistoryChartView.ChartType.WEEK)
+        monthChartView.setChartType(HistoryChartView.ChartType.MONTH)
+        yearChartView.setChartType(HistoryChartView.ChartType.YEAR)
 
         return root
     }
@@ -85,6 +93,15 @@ class HistoryFragment : Fragment() {
             weekChartView.setChartData(dailyData)
         }
 
+        // FIXED: Beobachte Monat-Schrittdaten korrekt
+        viewModel.monthSteps.observe(viewLifecycleOwner) { steps ->
+            monthStepsTextView.text = steps  // FIXED: Korrigiert von weekStepsTextView
+        }
+
+        viewModel.monthDailyData.observe(viewLifecycleOwner) { dailyData ->
+            monthChartView.setChartData(dailyData)  // FIXED: Korrigiert von weekChartView
+        }
+
         // Beobachte Jahres-Schrittdaten
         viewModel.yearSteps.observe(viewLifecycleOwner) { steps ->
             yearStepsTextView.text = steps
@@ -99,9 +116,7 @@ class HistoryFragment : Fragment() {
             allTimeStepsTextView.text = steps
         }
 
-        viewModel.allTimeYearlyData.observe(viewLifecycleOwner) { yearlyData ->
-            allTimeChartView.setChartData(yearlyData)
-        }
+        // REMOVED: All-Time Chart entfernt, da es im Layout nicht mehr existiert
 
         // Fehler beobachten
         viewModel.errorMessage.observe(viewLifecycleOwner) { errorMsg ->

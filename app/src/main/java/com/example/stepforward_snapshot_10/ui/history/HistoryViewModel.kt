@@ -1,4 +1,4 @@
-package com.example.stepforward.ui.history
+package com.example.stepforward_snapshot_10.ui.history
 
 import android.app.Application
 import android.util.Log
@@ -6,8 +6,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.example.stepforward.data.stepData.StepData
-import com.example.stepforward.service.StepManager
+import com.example.stepforward_snapshot_10.data.stepData.StepData
+import com.example.stepforward_snapshot_10.service.StepManager
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
@@ -30,6 +30,13 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
 
     private val _weekDailyData = MutableLiveData<IntArray>()
     val weekDailyData: LiveData<IntArray> = _weekDailyData
+
+    // Neue LiveData für Monat
+    private val _monthSteps = MutableLiveData<String>()
+    val monthSteps: LiveData<String> = _monthSteps
+
+    private val _monthDailyData = MutableLiveData<IntArray>()
+    val monthDailyData: LiveData<IntArray> = _monthDailyData
 
     private val _yearSteps = MutableLiveData<String>()
     val yearSteps: LiveData<String> = _yearSteps
@@ -57,6 +64,9 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
 
         // Schrittdaten für die aktuelle Woche laden
         loadWeekData()
+
+        // Schrittdaten für den aktuellen Monat laden
+        loadMonthData()
 
         // Schrittdaten für das aktuelle Jahr laden
         loadYearData()
@@ -113,6 +123,45 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
             } catch (e: Exception) {
                 Log.e(TAG, "Fehler beim Laden der Wochendaten", e)
                 _errorMessage.postValue("Fehler beim Laden der Wochendaten")
+            }
+        }
+    }
+
+    /**
+     * Lädt die Monatsdaten
+     */
+    private fun loadMonthData() {
+        viewModelScope.launch {
+            try {
+                val calendar = Calendar.getInstance()
+
+                // Startzeit für 1. Tag dieses Monats berechnen
+                calendar.set(Calendar.DAY_OF_MONTH, 1)
+                calendar.set(Calendar.HOUR_OF_DAY, 0)
+                calendar.set(Calendar.MINUTE, 0)
+                calendar.set(Calendar.SECOND, 0)
+                calendar.set(Calendar.MILLISECOND, 0)
+                val startOfMonth = calendar.timeInMillis
+
+                // Endzeit für letzten Tag dieses Monats berechnen
+                val lastDay = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
+                calendar.set(Calendar.DAY_OF_MONTH, lastDay)
+                calendar.set(Calendar.HOUR_OF_DAY, 23)
+                calendar.set(Calendar.MINUTE, 59)
+                calendar.set(Calendar.SECOND, 59)
+                val endOfMonth = calendar.timeInMillis
+
+                // Schritte für diesen Monat abfragen
+                val monthSteps = stepManager.getTotalStepsForPeriod(startOfMonth, endOfMonth)
+                _monthSteps.postValue(formatLargeNumber(monthSteps))
+                Log.d(TAG, "Monat Schritte: $monthSteps")
+
+                // Tägliche Daten für das Monatsdiagramm sammeln
+                val dailyData = getDailyStepDataForMonth(startOfMonth, lastDay)
+                _monthDailyData.postValue(dailyData)
+            } catch (e: Exception) {
+                Log.e(TAG, "Fehler beim Laden der Monatsdaten", e)
+                _errorMessage.postValue("Fehler beim Laden der Monatsdaten")
             }
         }
     }
@@ -218,6 +267,28 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         return dailySteps
     }
 
+    // Tägliche Daten für den aktuellen Monat sammeln
+    private suspend fun getDailyStepDataForMonth(startOfMonth: Long, daysInMonth: Int): IntArray {
+        val dailySteps = IntArray(daysInMonth) { 0 }
+        val calendar = Calendar.getInstance()
+
+        for (day in 0 until daysInMonth) {
+            calendar.timeInMillis = startOfMonth
+            calendar.add(Calendar.DAY_OF_MONTH, day)
+
+            val dayStart = calendar.timeInMillis
+            calendar.set(Calendar.HOUR_OF_DAY, 23)
+            calendar.set(Calendar.MINUTE, 59)
+            calendar.set(Calendar.SECOND, 59)
+            val dayEnd = calendar.timeInMillis
+
+            val steps = stepManager.getTotalStepsForPeriod(dayStart, dayEnd)
+            dailySteps[day] = steps
+        }
+
+        return dailySteps
+    }
+
     // Monatliche Daten für das aktuelle Jahr sammeln
     private suspend fun getMonthlyStepData(startOfYear: Long): IntArray {
         val monthlySteps = IntArray(12) { 0 }
@@ -274,7 +345,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         return yearlySteps
     }
 
-    // Große Zahlen formatieren (z.B. 1,234,567)
+
     private fun formatLargeNumber(number: Int): String {
         return String.format(Locale.getDefault(), "%,d", number)
     }
