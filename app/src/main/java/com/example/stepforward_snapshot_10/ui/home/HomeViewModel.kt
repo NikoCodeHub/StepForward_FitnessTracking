@@ -1,4 +1,4 @@
-package com.example.stepforward.ui.home
+package com.example.stepforward_snapshot_10.ui.home
 
 import android.app.Application
 import android.util.Log
@@ -6,21 +6,23 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.example.stepforward.controller.AchievementController
-import com.example.stepforward.controller.IAchievementController
-import com.example.stepforward.controller.IStepController
-import com.example.stepforward.controller.StepController
-import com.example.stepforward.data.achievement.AchievementDatabase
-import com.example.stepforward.repository.AchievementRepository
-import com.example.stepforward.repository.IAchievementRepository
-import com.example.stepforward.repository.IStepRepository
-import com.example.stepforward.repository.StepRepository
-import com.example.stepforward.service.AchievementManager
-import com.example.stepforward.service.IAchievementManager
-import com.example.stepforward.service.IPreferencesManager
-import com.example.stepforward.service.IStepManager
-import com.example.stepforward.service.PreferencesManager
-import com.example.stepforward.service.StepManager
+import com.example.stepforward_snapshot_10.controller.AchievementController
+import com.example.stepforward_snapshot_10.controller.IAchievementController
+import com.example.stepforward_snapshot_10.controller.ISettingsController
+import com.example.stepforward_snapshot_10.controller.IStepController
+import com.example.stepforward_snapshot_10.controller.SettingsController
+import com.example.stepforward_snapshot_10.controller.StepController
+import com.example.stepforward_snapshot_10.data.achievement.AchievementDatabase
+import com.example.stepforward_snapshot_10.repository.AchievementRepository
+import com.example.stepforward_snapshot_10.repository.IAchievementRepository
+import com.example.stepforward_snapshot_10.repository.IStepRepository
+import com.example.stepforward_snapshot_10.repository.StepRepository
+import com.example.stepforward_snapshot_10.service.AchievementManager
+import com.example.stepforward_snapshot_10.service.IAchievementManager
+import com.example.stepforward_snapshot_10.service.IPreferencesManager
+import com.example.stepforward_snapshot_10.service.IStepManager
+import com.example.stepforward_snapshot_10.service.PreferencesManager
+import com.example.stepforward_snapshot_10.service.StepManager
 import kotlinx.coroutines.launch
 
 class HomeViewModel(application: Application) : AndroidViewModel(application), StepController.OnStepCountListener {
@@ -42,6 +44,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
     // Upload status LiveData
     private val _uploadStatus = MutableLiveData<Pair<Boolean, String>>()
     val uploadStatus: LiveData<Pair<Boolean, String>> = _uploadStatus
+
+    private val settingsController: ISettingsController = SettingsController(application.applicationContext)
 
     // Services und Controller mit Interfaces
     private val stepManager: IStepManager = StepManager(application.applicationContext)

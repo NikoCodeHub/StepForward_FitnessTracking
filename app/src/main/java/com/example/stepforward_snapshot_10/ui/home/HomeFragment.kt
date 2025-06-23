@@ -1,4 +1,4 @@
-package com.example.stepforward.ui.home
+package com.example.stepforward_snapshot_10.ui.home
 
 import android.os.Bundle
 import android.util.Log
@@ -9,7 +9,7 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-import com.example.stepforward.R
+import com.example.stepforward_snapshot_10.R
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.snackbar.Snackbar
 
@@ -84,7 +84,7 @@ class HomeFragment : Fragment() {
 
         // Distanz beobachten
         viewModel.distance.observe(viewLifecycleOwner) { distance ->
-            distanceValueTextView.text = distance
+            distanceValueTextView.text = distance + " km"
         }
 
         // Upload Status beobachten

@@ -48,8 +48,8 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:fillViewport="true"
-        app:layout_constraintTop_toBottomOf="@id/sub_toolbar"
-        app:layout_constraintBottom_toBottomOf="parent">
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/sub_toolbar">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
@@ -72,8 +72,8 @@
 
                 <com.google.android.material.progressindicator.CircularProgressIndicator
                     android:id="@+id/steps_progress"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_width="116dp"
+                    android:layout_height="106dp"
                     android:layout_gravity="center"
                     android:indeterminate="false"
                     app:indicatorColor="#4CAF50"
@@ -104,6 +104,18 @@
                         android:textColor="#FFFFFF"
                         android:textSize="18sp" />
                 </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/runner_icon"
+                    android:layout_width="106dp"
+                    android:layout_height="135dp"
+                    android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="-16dp"
+                    android:layout_marginBottom="-16dp"
+                    android:scaleX="-1"
+                    android:src="@drawable/ic_runner" />
+
+
             </FrameLayout>
 
             <!-- Stats Container -->
@@ -193,19 +205,34 @@
             </LinearLayout>
 
             <!-- Buttons Container -->
+
+
+            <ImageView
+                android:id="@+id/line_separator"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="64dp"
+                android:layout_marginTop="24dp"
+                android:layout_marginEnd="64dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_line"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintHorizontal_bias="0.0"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/stats_container" />
+
             <LinearLayout
                 android:id="@+id/buttons_container"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="36dp"
                 android:layout_marginEnd="16dp"
                 android:orientation="horizontal"
                 app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintHorizontal_bias="0.0"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/stats_container">
-            </LinearLayout>
-
+                app:layout_constraintTop_toBottomOf="@id/stats_container"></LinearLayout>
 
             <Button
                 android:id="@+id/btn_upload_steps"
@@ -216,7 +243,7 @@
                 android:layout_marginBottom="88dp"
                 android:backgroundTint="#004D2B"
                 android:padding="12dp"
-                android:text="Schritte hochladen"
+                android:text="@string/upload_steps"
                 android:textSize="16sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
