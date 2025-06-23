@@ -7,19 +7,19 @@
 
     <fragment
         android:id="@+id/navigation_home"
-        android:name="com.example.stepforward_snapshot_10.ui.home.HomeFragment"
+        android:name="com.example.stepforward.ui.home.HomeFragment"
         android:label="@string/title_home"
         tools:layout="@layout/fragment_home" />
 
     <fragment
         android:id="@+id/navigation_history"
-        android:name="com.example.stepforward_snapshot_10.ui.history.HistoryFragment"
+        android:name="com.example.stepforward.ui.history.HistoryFragment"
         android:label="@string/title_history"
         tools:layout="@layout/fragment_history" />
 
     <fragment
         android:id="@+id/navigation_settings"
-        android:name="com.example.stepforward_snapshot_10.ui.settings.SettingsFragment"
+        android:name="com.example.stepforward.ui.settings.SettingsFragment"
         android:label="@string/title_settings"
         tools:layout="@layout/fragment_settings" />
 </navigation>
