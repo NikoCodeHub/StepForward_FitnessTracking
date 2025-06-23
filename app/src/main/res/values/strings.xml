@@ -11,6 +11,7 @@
     <string name="_340">340</string>
     <string name="calories">Calories</string>
     <string name="_5_2">5.2</string>
+    <string name="distance_format">%1$s km</string>
     <string name="distance">Distance</string>
     <string name="example_steps">0</string>
     <string name="example_calories">0</string>
@@ -19,5 +20,10 @@
     <string name="stop">Stop</string>
     <string name="StepForward">app_name</string>
     <string name="back">Black\n</string>
+    <string name="pebbles_mascot">Pebbles Mascot</string>
+    <string name="titel">Title</string>
+    <string name="message">Message</string>
+    <string name="understood">Got it! 👍</string>
+    <string name="upload_steps">Upload Steps</string>
 
 </resources>
