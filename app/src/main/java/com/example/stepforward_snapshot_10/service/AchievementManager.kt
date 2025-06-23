@@ -1,4 +1,4 @@
-package com.example.stepforward.service
+package com.example.stepforward_snapshot_10.service
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -6,13 +6,16 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.core.app.NotificationCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.LiveData
-import com.example.stepforward.R
-import com.example.stepforward.data.achievement.Achievement
-import com.example.stepforward.repository.IAchievementRepository
-
-import com.example.stepforward.ui.settings.activities.AchievementsActivity
+import com.example.stepforward_snapshot_10.R
+import com.example.stepforward_snapshot_10.data.achievement.Achievement
+import com.example.stepforward_snapshot_10.repository.IAchievementRepository
+import com.example.stepforward_snapshot_10.ui.popup.PebblesPopupManager
+import com.example.stepforward_snapshot_10.ui.settings.activities.AchievementsActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,6 +64,13 @@ class AchievementManager(
                 for (achievement in newlyUnlockedAchievements) {
                     achievementRepository.unlockAchievement(achievement.id, currentTime)
 
+                    // ✨ NEUE FUNKTIONALITÄT: Pebbles-Popup anzeigen
+                    if (context is FragmentActivity) {
+                        Handler(Looper.getMainLooper()).post {
+                            PebblesPopupManager.showAchievementCongrats(context, achievement.title)
+                        }
+                    }
+
                     // Show notification if enabled
                     if (preferencesManager.getWarningsEnabled()) {
                         showAchievementNotification(achievement)
@@ -97,6 +107,13 @@ class AchievementManager(
                         val rowsUpdated = achievementRepository.unlockAchievementByTitle(title, currentTime)
 
                         if (rowsUpdated > 0) {
+                            // ✨ NEUE FUNKTIONALITÄT: Pebbles-Popup anzeigen
+                            if (context is FragmentActivity) {
+                                Handler(Looper.getMainLooper()).post {
+                                    PebblesPopupManager.showAchievementCongrats(context, it.title)
+                                }
+                            }
+
                             // Show notification if enabled
                             if (preferencesManager.getWarningsEnabled()) {
                                 showAchievementNotification(it)
@@ -120,15 +137,24 @@ class AchievementManager(
 
                 // Simple level calculation: Level increases with every 2 achievements unlocked
                 val newLevel = (unlockedCount / 2) + 1
+                val currentLevel = preferencesManager.getUserLevel()
 
-                if (newLevel > preferencesManager.getUserLevel()) {
+                if (newLevel > currentLevel) {
                     preferencesManager.updateUserLevel(newLevel)
+
+                    // Pebbles Level-Up Popup anzeigen
+                    if (context is FragmentActivity) {
+                        Handler(Looper.getMainLooper()).post {
+                            PebblesPopupManager.showLevelUp(context, newLevel)
+                        }
+                    }
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
             }
         }
     }
+
 
     private fun showAchievementNotification(achievement: Achievement) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

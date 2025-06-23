@@ -1,4 +1,4 @@
-package com.example.stepforward.ui.settings.activities
+package com.example.stepforward_snapshot_10.ui.settings.activities
 
 import android.os.Bundle
 import android.view.View
@@ -8,14 +8,14 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Observer
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.stepforward.R
-import com.example.stepforward.controller.AchievementController
-import com.example.stepforward.controller.IAchievementController
-import com.example.stepforward.data.achievement.Achievement
-import com.example.stepforward.data.achievement.AchievementDatabase
-import com.example.stepforward.repository.AchievementRepository
-import com.example.stepforward.service.AchievementManager
-import com.example.stepforward.service.PreferencesManager
+import com.example.stepforward_snapshot_10.R
+import com.example.stepforward_snapshot_10.controller.AchievementController
+import com.example.stepforward_snapshot_10.controller.IAchievementController
+import com.example.stepforward_snapshot_10.data.achievement.Achievement
+import com.example.stepforward_snapshot_10.data.achievement.AchievementDatabase
+import com.example.stepforward_snapshot_10.repository.AchievementRepository
+import com.example.stepforward_snapshot_10.service.AchievementManager
+import com.example.stepforward_snapshot_10.service.PreferencesManager
 
 class AchievementsActivity : AppCompatActivity() {
 

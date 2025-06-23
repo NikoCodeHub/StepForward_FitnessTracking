@@ -1,11 +1,11 @@
-package com.example.stepforward.data.achievement
+package com.example.stepforward_snapshot_10.data.achievement
 
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.example.stepforward.R
+import com.example.stepforward_snapshot_10.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

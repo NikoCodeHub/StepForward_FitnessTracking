@@ -1,4 +1,4 @@
-package com.example.stepforward.data.achievement
+package com.example.stepforward_snapshot_10.data.achievement
 
 import org.junit.Test
 import org.junit.Assert.*

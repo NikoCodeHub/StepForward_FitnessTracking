@@ -1,13 +1,13 @@
-package com.example.stepforward.service
+package com.example.stepforward_snapshot_10.service
 
 import android.app.NotificationManager
 import android.content.Context
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import com.example.stepforward.R
-import com.example.stepforward.data.achievement.Achievement
-import com.example.stepforward.repository.IAchievementRepository
+import com.example.stepforward_snapshot_10.R
+import com.example.stepforward_snapshot_10.data.achievement.Achievement
+import com.example.stepforward_snapshot_10.repository.IAchievementRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineDispatcher
 import org.junit.Before
