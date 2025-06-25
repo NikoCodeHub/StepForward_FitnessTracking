@@ -64,16 +64,17 @@ class AchievementManager(
                 for (achievement in newlyUnlockedAchievements) {
                     achievementRepository.unlockAchievement(achievement.id, currentTime)
 
-                    // ✨ NEUE FUNKTIONALITÄT: Pebbles-Popup anzeigen
-                    if (context is FragmentActivity) {
-                        Handler(Looper.getMainLooper()).post {
+                    // Show popup and notification on Main thread
+                    withContext(Dispatchers.Main) {
+                        // ✨ Pebbles-Popup anzeigen (jetzt auf Main Thread)
+                        if (context is FragmentActivity) {
                             PebblesPopupManager.showAchievementCongrats(context, achievement.title)
                         }
-                    }
 
-                    // Show notification if enabled
-                    if (preferencesManager.getWarningsEnabled()) {
-                        showAchievementNotification(achievement)
+                        // Show notification if enabled
+                        if (preferencesManager.getWarningsEnabled()) {
+                            showAchievementNotification(achievement)
+                        }
                     }
                 }
 
@@ -84,14 +85,98 @@ class AchievementManager(
     }
 
     /**
-     * Check if streak-based achievements should be unlocked
+     * Check if streak-based achievements should be unlocked with DYNAMIC goal consideration
      */
     override fun checkStreakAchievements(currentStreak: Int) {
         ioScope.launch {
+            // ✨ NEUE LOGIK: Berücksichtigt dynamische Ziele für Streak-Achievements
+            val dailyGoal = preferencesManager.getDailyStepGoal()
+            val weeklyGoal = preferencesManager.getWeeklyStepGoal()
+            val monthlyGoal = preferencesManager.getMonthlyStepGoal()
+
             when (currentStreak) {
-                3 -> unlockSpecificAchievement("Consistent Stepper")
-                7 -> unlockSpecificAchievement("Week-Long Warrior")
-                30 -> unlockSpecificAchievement("Marathon Month")
+                3 -> {
+                    // Prüfe, ob das "Consistent Stepper" Achievement bereits entsprechend aktualisiert wurde
+                    updateStreakAchievementForDynamicGoal("Consistent Stepper", dailyGoal * 3)
+                }
+                7 -> {
+                    // Für 7-Tage Streak verwende das wöchentliche Ziel
+                    updateStreakAchievementForDynamicGoal("Week-Long Warrior", weeklyGoal)
+                }
+                30 -> {
+                    // Für 30-Tage Streak verwende das monatliche Ziel
+                    updateStreakAchievementForDynamicGoal("Marathon Month", monthlyGoal)
+                }
+            }
+        }
+    }
+
+    /**
+     * ✨ NEUE METHODE: Aktualisiert Streak-Achievements basierend auf dynamischen Zielen
+     */
+    private suspend fun updateStreakAchievementForDynamicGoal(achievementTitle: String, requiredSteps: Int) {
+        withContext(Dispatchers.IO) {
+            try {
+                val achievement = achievementRepository.getAchievementByTitle(achievementTitle)
+
+                achievement?.let {
+                    // Prüfe, ob das Achievement noch nicht freigeschaltet ist
+                    if (!it.isUnlocked) {
+                        // ✨ Dynamische Prüfung: Verwende aktuelle Ziele statt fest kodierte Werte
+                        val currentTotalSteps = preferencesManager.getTotalSteps()
+
+                        // Prüfe ob der Nutzer genug Schritte für dieses Achievement hat
+                        if (currentTotalSteps >= requiredSteps) {
+                            val currentTime = System.currentTimeMillis()
+                            val rowsUpdated = achievementRepository.unlockAchievementByTitle(achievementTitle, currentTime)
+
+                            if (rowsUpdated > 0) {
+                                // ✨ Popup und Notification auf Main Thread anzeigen
+                                withContext(Dispatchers.Main) {
+                                    if (context is FragmentActivity) {
+                                        PebblesPopupManager.showAchievementCongrats(context, it.title)
+                                    }
+
+                                    // Show notification if enabled
+                                    if (preferencesManager.getWarningsEnabled()) {
+                                        showAchievementNotification(it)
+                                    }
+                                }
+
+                                // Update user level
+                                updateUserLevel()
+                            }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    /**
+     * Spezielle Überprüfung für Goal-basierte Achievements
+     */
+    override fun checkGoalBasedAchievements(dailySteps: Int, weeklySteps: Int, monthlySteps: Int) {
+        ioScope.launch {
+            val dailyGoal = preferencesManager.getDailyStepGoal()
+            val weeklyGoal = preferencesManager.getWeeklyStepGoal()
+            val monthlyGoal = preferencesManager.getMonthlyStepGoal()
+
+            // Prüfe Daily Goal Achievement
+            if (dailySteps >= dailyGoal) {
+                unlockSpecificAchievement("Daily Goal Achieved")
+            }
+
+            // Prüfe Weekly Goal Achievement
+            if (weeklySteps >= weeklyGoal) {
+                unlockSpecificAchievement("Weekly Warrior")
+            }
+
+            // Prüfe Monthly Goal Achievement
+            if (monthlySteps >= monthlyGoal) {
+                unlockSpecificAchievement("Monthly Milestone")
             }
         }
     }
@@ -107,16 +192,16 @@ class AchievementManager(
                         val rowsUpdated = achievementRepository.unlockAchievementByTitle(title, currentTime)
 
                         if (rowsUpdated > 0) {
-                            // ✨ NEUE FUNKTIONALITÄT: Pebbles-Popup anzeigen
-                            if (context is FragmentActivity) {
-                                Handler(Looper.getMainLooper()).post {
+                            // ✨ Popup und Notification auf Main Thread anzeigen
+                            withContext(Dispatchers.Main) {
+                                if (context is FragmentActivity) {
                                     PebblesPopupManager.showAchievementCongrats(context, it.title)
                                 }
-                            }
 
-                            // Show notification if enabled
-                            if (preferencesManager.getWarningsEnabled()) {
-                                showAchievementNotification(it)
+                                // Show notification if enabled
+                                if (preferencesManager.getWarningsEnabled()) {
+                                    showAchievementNotification(it)
+                                }
                             }
 
                             // Update user level
@@ -142,9 +227,9 @@ class AchievementManager(
                 if (newLevel > currentLevel) {
                     preferencesManager.updateUserLevel(newLevel)
 
-                    // Pebbles Level-Up Popup anzeigen
-                    if (context is FragmentActivity) {
-                        Handler(Looper.getMainLooper()).post {
+                    // ✨ Pebbles Level-Up Popup auf Main Thread anzeigen
+                    withContext(Dispatchers.Main) {
+                        if (context is FragmentActivity) {
                             PebblesPopupManager.showLevelUp(context, newLevel)
                         }
                     }
@@ -154,7 +239,6 @@ class AchievementManager(
             }
         }
     }
-
 
     private fun showAchievementNotification(achievement: Achievement) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

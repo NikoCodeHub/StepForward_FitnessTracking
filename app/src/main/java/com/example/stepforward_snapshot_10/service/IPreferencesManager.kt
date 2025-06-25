@@ -39,4 +39,11 @@ interface IPreferencesManager {
     fun isDailyGoalAchieved(): Boolean
     fun isWeeklyGoalAchieved(): Boolean
     fun isMonthlyGoalAchieved(): Boolean
+
+    fun setTotalSteps(steps: Int)
+    fun setDailySteps(steps: Int)
+    fun getWeeklySteps(): Int
+    fun setWeeklySteps(steps: Int)
+    fun getMonthlySteps(): Int
+    fun setMonthlySteps(steps: Int)
 }

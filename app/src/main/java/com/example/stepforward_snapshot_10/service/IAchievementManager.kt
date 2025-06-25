@@ -4,33 +4,27 @@ import androidx.lifecycle.LiveData
 import com.example.stepforward_snapshot_10.data.achievement.Achievement
 
 interface IAchievementManager {
-    /**
-     * Ruft alle Achievements ab
-     */
+
     fun getAllAchievements(): LiveData<List<Achievement>>
 
-    /**
-     * Ruft freigeschaltete Achievements ab
-     */
     fun getUnlockedAchievements(): LiveData<List<Achievement>>
 
-    /**
-     * Ruft gesperrte Achievements ab
-     */
     fun getLockedAchievements(): LiveData<List<Achievement>>
 
-    /**
-     * Ruft Anzahl freigeschalteter Achievements ab
-     */
     fun getUnlockedAchievementCount(): LiveData<Int>
 
     /**
-     * Prüft auf neue Achievements basierend auf Schrittzahl
+     * Prüft, ob neue Achievements basierend auf der Gesamtschrittzahl freigeschaltet werden sollen
      */
     fun checkForNewAchievements(totalSteps: Int)
 
     /**
-     * Prüft auf Streak-basierte Achievements
+     * Prüft, ob Streak-basierte Achievements freigeschaltet werden sollen
      */
     fun checkStreakAchievements(currentStreak: Int)
+
+    /**
+     * Prüft Goal-basierte Achievements mit dynamischen Zielen
+     */
+    fun checkGoalBasedAchievements(dailySteps: Int, weeklySteps: Int, monthlySteps: Int)
 }

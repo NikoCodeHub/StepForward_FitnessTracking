@@ -3,7 +3,6 @@ package com.example.stepforward_snapshot_10.controller
 import androidx.lifecycle.LiveData
 import com.example.stepforward_snapshot_10.data.achievement.Achievement
 import com.example.stepforward_snapshot_10.repository.IAchievementRepository
-
 import com.example.stepforward_snapshot_10.service.IAchievementManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +55,36 @@ class AchievementController(
      */
     override fun checkAndUnlockStreakAchievements(currentStreak: Int) {
         achievementManager.checkStreakAchievements(currentStreak)
+    }
+
+    /**
+     * ✨ NEUE METHODE: Prüft Goal-basierte Achievements mit aktuellen Schrittzahlen
+     */
+    fun checkAndUnlockGoalAchievements(dailySteps: Int, weeklySteps: Int, monthlySteps: Int) {
+        if (achievementManager is com.example.stepforward_snapshot_10.service.AchievementManager) {
+            achievementManager.checkGoalBasedAchievements(dailySteps, weeklySteps, monthlySteps)
+        }
+    }
+
+    /**
+     * ✨ ERWEITERTE METHODE: Umfassende Achievement-Prüfung
+     * Diese Methode sollte aufgerufen werden, wenn sich Schritte oder Streaks ändern
+     */
+    fun checkAllAchievements(
+        totalSteps: Int,
+        currentStreak: Int,
+        dailySteps: Int,
+        weeklySteps: Int,
+        monthlySteps: Int
+    ) {
+        // Schritt-basierte Achievements prüfen
+        checkAndUnlockStepAchievements(totalSteps)
+
+        // Streak-basierte Achievements prüfen (jetzt mit dynamischen Zielen)
+        checkAndUnlockStreakAchievements(currentStreak)
+
+        // Goal-basierte Achievements prüfen
+        checkAndUnlockGoalAchievements(dailySteps, weeklySteps, monthlySteps)
     }
 
     /**

@@ -257,6 +257,52 @@ class PreferencesManager(context: Context) : IPreferencesManager {
         return totalStepsThisMonth >= (monthlyGoal * dayOfMonth / totalDaysInMonth)
     }
 
+    /**
+     * Setzt die Gesamtanzahl der Schritte
+     */
+    override fun setTotalSteps(steps: Int) {
+        sharedPreferences.edit().putInt(KEY_TOTAL_STEPS, steps).apply()
+    }
+
+    /**
+     * Setzt die heutigen Schritte
+     */
+    override fun setDailySteps(steps: Int) {
+        val today = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
+        sharedPreferences.edit()
+            .putInt(KEY_DAILY_STEPS, steps)
+            .putInt(KEY_LAST_STEP_DATE, today)
+            .apply()
+    }
+
+    /**
+     * Gibt die wöchentlichen Schritte zurück
+     */
+    override fun getWeeklySteps(): Int {
+        return sharedPreferences.getInt(KEY_WEEKLY_STEPS, 0)
+    }
+
+    /**
+     * Setzt die wöchentlichen Schritte
+     */
+    override fun setWeeklySteps(steps: Int) {
+        sharedPreferences.edit().putInt(KEY_WEEKLY_STEPS, steps).apply()
+    }
+
+    /**
+     * Gibt die monatlichen Schritte zurück
+     */
+    override fun getMonthlySteps(): Int {
+        return sharedPreferences.getInt(KEY_MONTHLY_STEPS, 0)
+    }
+
+    /**
+     * Setzt die monatlichen Schritte
+     */
+    override fun setMonthlySteps(steps: Int) {
+        sharedPreferences.edit().putInt(KEY_MONTHLY_STEPS, steps).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "step_forward_preferences"
 
@@ -288,5 +334,8 @@ class PreferencesManager(context: Context) : IPreferencesManager {
 
         // Warnings keys
         private const val KEY_WARNINGS_ENABLED = "warnings_enabled"
+
+        private const val KEY_WEEKLY_STEPS = "weekly_steps"
+        private const val KEY_MONTHLY_STEPS = "monthly_steps"
     }
 }
