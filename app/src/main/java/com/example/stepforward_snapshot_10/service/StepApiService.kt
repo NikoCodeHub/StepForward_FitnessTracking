@@ -34,7 +34,7 @@ interface StepApiService {
 
     companion object {
 
-        private const val BASE_URL = "https://26d7-2003-ea-c719-1b00-1189-292b-ff81-79cb.ngrok-free.app"
+        private const val BASE_URL = "https://b6a5-2003-ea-c719-1b00-a038-618a-c0f4-8a50.ngrok-free.app"
 
         fun create(): StepApiService {
             val logger = HttpLoggingInterceptor().apply {

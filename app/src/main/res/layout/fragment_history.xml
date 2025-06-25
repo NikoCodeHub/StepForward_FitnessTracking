@@ -99,14 +99,25 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/today_label" />
 
+                    <TextView
+                        android:id="@+id/today_description"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/steps_per_hour_today"
+                        android:textColor="#4CAF50"
+                        android:textSize="16sp"
+                        android:textStyle="normal"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/today_steps_value" />
+
                     <com.example.stepforward_snapshot_10.ui.history.HistoryChartView
                         android:id="@+id/today_chart"
                         android:layout_width="0dp"
                         android:layout_height="80dp"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="8dp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/today_steps_value" />
+                        app:layout_constraintTop_toBottomOf="@id/today_description" />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </androidx.cardview.widget.CardView>
@@ -148,14 +159,25 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/week_label" />
 
+                    <TextView
+                        android:id="@+id/week_description"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/steps_per_day_this_week"
+                        android:textColor="#4CAF50"
+                        android:textSize="16sp"
+                        android:textStyle="normal"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/week_steps_value" />
+
                     <com.example.stepforward_snapshot_10.ui.history.HistoryChartView
                         android:id="@+id/week_chart"
                         android:layout_width="0dp"
                         android:layout_height="80dp"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="8dp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/week_steps_value" />
+                        app:layout_constraintTop_toBottomOf="@id/week_description" />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </androidx.cardview.widget.CardView>
@@ -197,14 +219,25 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/month_label" />
 
+                    <TextView
+                        android:id="@+id/month_description"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/steps_per_day_this_month"
+                        android:textColor="#4CAF50"
+                        android:textSize="16sp"
+                        android:textStyle="normal"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/month_steps_value" />
+
                     <com.example.stepforward_snapshot_10.ui.history.HistoryChartView
                         android:id="@+id/month_chart"
                         android:layout_width="0dp"
                         android:layout_height="80dp"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="8dp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/month_steps_value" />
+                        app:layout_constraintTop_toBottomOf="@id/month_description" />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </androidx.cardview.widget.CardView>
@@ -246,14 +279,25 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/year_label" />
 
+                    <TextView
+                        android:id="@+id/year_description"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/steps_per_month_this_year"
+                        android:textColor="#4CAF50"
+                        android:textSize="16sp"
+                        android:textStyle="normal"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/year_steps_value" />
+
                     <com.example.stepforward_snapshot_10.ui.history.HistoryChartView
                         android:id="@+id/year_chart"
                         android:layout_width="0dp"
                         android:layout_height="80dp"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="8dp"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/year_steps_value" />
+                        app:layout_constraintTop_toBottomOf="@id/year_description" />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
             </androidx.cardview.widget.CardView>

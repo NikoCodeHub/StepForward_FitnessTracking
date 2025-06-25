@@ -61,7 +61,7 @@ class HomeFragment : Fragment() {
         // Tagesziel beobachten und Progress-Indicator entsprechend konfigurieren
         viewModel.dailyStepGoal.observe(viewLifecycleOwner) { goal ->
             stepsProgressIndicator.max = goal
-            Log.d(TAG, "Progress Indicator Maximum auf $goal gesetzt")
+            Log.d(TAG, "Progress Indicator Max $goal ")
 
             // Progress mit aktuellen Schritten neu berechnen
             val currentSteps = viewModel.steps.value ?: 0
@@ -90,11 +90,11 @@ class HomeFragment : Fragment() {
         // Upload Status beobachten
         viewModel.uploadStatus.observe(viewLifecycleOwner) { (success, message) ->
             if (success) {
-                Snackbar.make(requireView(), "Upload erfolgreich: $message", Snackbar.LENGTH_LONG)
+                Snackbar.make(requireView(), "Upload successful: $message", Snackbar.LENGTH_LONG)
                     .setBackgroundTint(resources.getColor(android.R.color.holo_green_dark))
                     .show()
             } else {
-                Snackbar.make(requireView(), "Upload fehlgeschlagen: $message", Snackbar.LENGTH_LONG)
+                Snackbar.make(requireView(), "Upload failed: $message", Snackbar.LENGTH_LONG)
                     .setBackgroundTint(resources.getColor(android.R.color.holo_red_dark))
                     .show()
             }
@@ -109,13 +109,13 @@ class HomeFragment : Fragment() {
         val progress = if (steps > goal) goal else steps
         stepsProgressIndicator.progress = progress
 
-        Log.d(TAG, "Progress aktualisiert: $progress / $goal (Schritte: $steps)")
+        Log.d(TAG, "Progress updated: $progress / $goal (steps: $steps)")
     }
 
     private fun uploadStepsToServer() {
         // Lade-Animation oder Status anzeigen
         uploadButton.isEnabled = false
-        uploadButton.text = "Wird hochgeladen..."
+        uploadButton.text = "upload..."
 
         // Upload im ViewModel starten
         viewModel.uploadStepsToServer()
@@ -123,13 +123,13 @@ class HomeFragment : Fragment() {
         // Nach kurzer Zeit Button wieder aktivieren
         uploadButton.postDelayed({
             uploadButton.isEnabled = true
-            uploadButton.text = "Schritte hochladen"
+            uploadButton.text = "upload steps"
         }, 2000)
     }
 
     override fun onResume() {
         super.onResume()
-        Log.d(TAG, "onResume aufgerufen")
+        Log.d(TAG, "onResume")
 
         // Tagesziel aktualisieren für den Fall, dass es in den Einstellungen geändert wurde
         viewModel.refreshDailyStepGoal()
@@ -140,7 +140,7 @@ class HomeFragment : Fragment() {
 
     override fun onPause() {
         super.onPause()
-        Log.d(TAG, "onPause aufgerufen")
+        Log.d(TAG, "onPause")
 
         // Listener entfernen, aber Zählung weiterlaufen lassen
         viewModel.unregisterStepListener()
@@ -148,7 +148,7 @@ class HomeFragment : Fragment() {
 
     override fun onDestroy() {
         super.onDestroy()
-        Log.d(TAG, "onDestroy aufgerufen")
+        Log.d(TAG, "onDestroy")
 
         // Schrittzählung stoppen
         viewModel.stopStepCounting()
