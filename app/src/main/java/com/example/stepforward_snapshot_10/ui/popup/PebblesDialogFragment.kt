@@ -2,7 +2,6 @@ package com.example.stepforward_snapshot_10.ui.popup
 
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.app.Dialog
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -45,39 +44,28 @@ class PebblesDialogFragment : DialogFragment() {
         okButton = view.findViewById(R.id.pebbles_ok_button)
 
         // Daten aus Arguments setzen
-        val title = arguments?.getString(ARG_TITLE) ?: ""
-        val message = arguments?.getString(ARG_MESSAGE) ?: ""
-        val type = arguments?.getSerializable(ARG_TYPE) as? PopupType ?: PopupType.WELCOME
+        titleText.text = arguments?.getString(ARG_TITLE) ?: ""
+        messageText.text = arguments?.getString(ARG_MESSAGE) ?: ""
 
-        titleText.text = title
-        messageText.text = message
+        okButton.setOnClickListener { dismissWithAnimation() }
 
-        // Button Click Listener
-        okButton.setOnClickListener {
-            dismissWithAnimation()
-        }
-
-        // Verschiedene Animationen je nach Typ
-        when (type) {
-            PopupType.WELCOME -> startWelcomeAnimation()
-            PopupType.ACHIEVEMENT -> startAchievementAnimation()
-            PopupType.LEVEL_UP -> startLevelUpAnimation()
-            PopupType.WELCOME_BACK ->startWelcomeAnimation()
-        }
+        // Einheitliche Begrüßungsanimation für alle Popup-Typen
+        animation()
     }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState)
-
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         dialog.window?.setDimAmount(0f)
-
         return dialog
     }
 
-    private fun startWelcomeAnimation() {
-        // Sanfte Einblendung mit leichtem Bounce
+    /**
+     * Einheitliche Begrüßungsanimation für alle Popups
+     */
+    private fun animation() {
+        // Card sanft einblenden mit leichtem Bounce
         cardView.alpha = 0f
         cardView.scaleX = 0.7f
         cardView.scaleY = 0.7f
@@ -86,104 +74,22 @@ class PebblesDialogFragment : DialogFragment() {
         val scaleX = ObjectAnimator.ofFloat(cardView, "scaleX", 0.7f, 1f)
         val scaleY = ObjectAnimator.ofFloat(cardView, "scaleY", 0.7f, 1f)
 
-        val animatorSet = AnimatorSet()
-        animatorSet.playTogether(fadeIn, scaleX, scaleY)
-        animatorSet.duration = 600
-        animatorSet.interpolator = BounceInterpolator()
-
-        // Pebbles wackeln
-        animatorSet.addListener(object : android.animation.AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: android.animation.Animator) {
-                startPebblesWiggle()
-            }
-        })
-
-        animatorSet.start()
-    }
-
-    private fun startAchievementAnimation() {
-        // Dramatische Celebration Animation
-        cardView.alpha = 0f
-        cardView.scaleX = 0.3f
-        cardView.scaleY = 0.3f
-        cardView.rotationY = 180f
-
-        val fadeIn = ObjectAnimator.ofFloat(cardView, "alpha", 0f, 1f)
-        val scaleX = ObjectAnimator.ofFloat(cardView, "scaleX", 0.3f, 1.1f, 1f)
-        val scaleY = ObjectAnimator.ofFloat(cardView, "scaleY", 0.3f, 1.1f, 1f)
-        val rotate = ObjectAnimator.ofFloat(cardView, "rotationY", 180f, 0f)
-
-        val animatorSet = AnimatorSet()
-        animatorSet.playTogether(fadeIn, scaleX, scaleY, rotate)
-        animatorSet.duration = 800
-        animatorSet.interpolator = AccelerateDecelerateInterpolator()
-
-        // Pebbles jubeln (hüpfen)
-        animatorSet.addListener(object : android.animation.AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: android.animation.Animator) {
-                startPebblesJump()
-            }
-        })
-
-        animatorSet.start()
-    }
-
-    private fun startLevelUpAnimation() {
-        // Glänzender Level-Up Effekt
-        cardView.alpha = 0f
-        cardView.translationY = -200f
-
-        val fadeIn = ObjectAnimator.ofFloat(cardView, "alpha", 0f, 1f)
-        val slideDown = ObjectAnimator.ofFloat(cardView, "translationY", -200f, 0f)
-
-        val animatorSet = AnimatorSet()
-        animatorSet.playTogether(fadeIn, slideDown)
-        animatorSet.duration = 700
-        animatorSet.interpolator = BounceInterpolator()
-
-        // Glitzer-Effekt für Pebbles
-        animatorSet.addListener(object : android.animation.AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: android.animation.Animator) {
-                startPebblesGlitter()
-            }
-        })
-
-        animatorSet.start()
-    }
-
-    private fun startPebblesWiggle() {
-        val wiggle = ObjectAnimator.ofFloat(pebblesImage, "rotation", -5f, 5f, -5f, 5f, 0f)
-        wiggle.duration = 1000
-        wiggle.interpolator = AccelerateDecelerateInterpolator()
-        wiggle.start()
-    }
-
-    private fun startPebblesJump() {
-        val jump1 = ObjectAnimator.ofFloat(pebblesImage, "translationY", 0f, -30f, 0f)
-        val jump2 = ObjectAnimator.ofFloat(pebblesImage, "translationY", 0f, -20f, 0f)
-        val jump3 = ObjectAnimator.ofFloat(pebblesImage, "translationY", 0f, -15f, 0f)
-
-        val jumpSequence = AnimatorSet()
-        jumpSequence.playSequentially(jump1, jump2, jump3)
-        jump1.duration = 300
-        jump2.duration = 250
-        jump3.duration = 200
-        jumpSequence.start()
-    }
-
-    private fun startPebblesGlitter() {
-        val scaleUp = ObjectAnimator.ofFloat(pebblesImage, "scaleX", 1f, 1.2f, 1f)
-        val scaleUpY = ObjectAnimator.ofFloat(pebblesImage, "scaleY", 1f, 1.2f, 1f)
-        val rotate = ObjectAnimator.ofFloat(pebblesImage, "rotation", 0f, 360f)
-
-        val glitterSet = AnimatorSet()
-        glitterSet.playTogether(scaleUp, scaleUpY)
-        glitterSet.duration = 600
-
-        val fullAnimation = AnimatorSet()
-        fullAnimation.playSequentially(glitterSet, rotate)
-        rotate.duration = 400
-        fullAnimation.start()
+        val set = AnimatorSet().apply {
+            playTogether(fadeIn, scaleX, scaleY)
+            duration = 600
+            interpolator = BounceInterpolator()
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    // Pebbles wackeln
+                    ObjectAnimator.ofFloat(pebblesImage, "rotation", -5f, 5f, -5f, 5f, 0f).apply {
+                        duration = 1000
+                        interpolator = AccelerateDecelerateInterpolator()
+                        start()
+                    }
+                }
+            })
+        }
+        set.start()
     }
 
     private fun dismissWithAnimation() {
@@ -191,17 +97,16 @@ class PebblesDialogFragment : DialogFragment() {
         val scaleDownX = ObjectAnimator.ofFloat(cardView, "scaleX", 1f, 0.8f)
         val scaleDownY = ObjectAnimator.ofFloat(cardView, "scaleY", 1f, 0.8f)
 
-        val animatorSet = AnimatorSet()
-        animatorSet.playTogether(fadeOut, scaleDownX, scaleDownY)
-        animatorSet.duration = 300
-
-        animatorSet.addListener(object : android.animation.AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: android.animation.Animator) {
-                dismiss()
-            }
-        })
-
-        animatorSet.start()
+        AnimatorSet().apply {
+            playTogether(fadeOut, scaleDownX, scaleDownY)
+            duration = 300
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    dismiss()
+                }
+            })
+            start()
+        }
     }
 
     companion object {
