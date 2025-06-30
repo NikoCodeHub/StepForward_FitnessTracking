@@ -36,6 +36,7 @@ truth = "1.4.4"
 # Mockito Versionen
 mockito = "5.5.0"
 mockitoInline = "5.2.0"
+mockitoKotlin = "5.4.0"
 junitJupiter = "5.8.1"
 
 [libraries]
@@ -80,6 +81,7 @@ truth = { group = "com.google.truth", name = "truth", version.ref = "truth" }
 mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockito" }
 mockito-inline = { group = "org.mockito", name = "mockito-inline", version.ref = "mockitoInline" }
 mockito-android = { group = "org.mockito", name = "mockito-android", version.ref = "mockito" }
+mockito-kotlin = { group = "org.mockito.kotlin", name = "mockito-kotlin", version.ref = "mockitoKotlin" }
 
 # Networking Dependencies
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }

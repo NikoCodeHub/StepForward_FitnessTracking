@@ -29,5 +29,6 @@
     <string name="steps_per_day_this_week">Steps per day this week</string>
     <string name="steps_per_day_this_month">Steps per day this month</string>
     <string name="steps_per_month_this_year">Steps per month this year</string>
+    <string name="step_goals">Step Goals</string>
 
 </resources>

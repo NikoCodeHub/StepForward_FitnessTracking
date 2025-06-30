@@ -102,7 +102,6 @@ dependencies {
     // Room Testing
     testImplementation(libs.androidx.room.testing)
 
-
     // Robolectric (für Android Context in Unit Tests)
     testImplementation(libs.robolectric)
 
@@ -115,7 +114,11 @@ dependencies {
     // Mockito (falls du es zusätzlich zu MockK verwenden möchtest)
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.inline)
+    testImplementation(libs.mockito.kotlin)
 
+    // =================================================================
+    // ANDROID TEST DEPENDENCIES (androidTestImplementation)
+    // =================================================================
 
     // AndroidX Test Framework
     androidTestImplementation(libs.androidx.junit)
@@ -126,7 +129,6 @@ dependencies {
 
     // Arch Testing
     androidTestImplementation(libs.androidx.arch.core.testing)
-
 
     // Coroutines Testing
     androidTestImplementation(libs.kotlinx.coroutines.test)
@@ -139,6 +141,7 @@ dependencies {
 
     // Mockito für Android Tests
     androidTestImplementation(libs.mockito.android)
+    androidTestImplementation(libs.mockito.kotlin)
 
     // Truth für Android Tests
     androidTestImplementation(libs.truth)

@@ -80,6 +80,10 @@ class TestableAchievementManager(
         }
     }
 
+    override fun checkGoalBasedAchievements(dailySteps: Int, weeklySteps: Int, monthlySteps: Int) {
+        TODO("Not yet implemented")
+    }
+
     private fun unlockSpecificAchievement(title: String) {
         val achievement = createMockAchievementByTitle(title)
 
