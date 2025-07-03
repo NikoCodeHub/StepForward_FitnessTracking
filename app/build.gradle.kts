@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.stepforward_snapshot_10"
+    namespace = "com.tracking.stepforward"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.stepforward_snapshot_10"
+        applicationId = "com.tracking.stepforward"
         minSdk = 24
         targetSdk = 34
         versionCode = 1

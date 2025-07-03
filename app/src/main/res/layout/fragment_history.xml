@@ -110,7 +110,7 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/today_steps_value" />
 
-                    <com.example.stepforward_snapshot_10.ui.history.ProgressChart
+                    <com.tracking.stepforward.ui.history.ProgressChart
                         android:id="@+id/today_chart"
                         android:layout_width="0dp"
                         android:layout_height="80dp"
@@ -170,7 +170,7 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/week_steps_value" />
 
-                    <com.example.stepforward_snapshot_10.ui.history.ProgressChart
+                    <com.tracking.stepforward.ui.history.ProgressChart
                         android:id="@+id/week_chart"
                         android:layout_width="0dp"
                         android:layout_height="80dp"
@@ -230,7 +230,7 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/month_steps_value" />
 
-                    <com.example.stepforward_snapshot_10.ui.history.ProgressChart
+                    <com.tracking.stepforward.ui.history.ProgressChart
                         android:id="@+id/month_chart"
                         android:layout_width="0dp"
                         android:layout_height="80dp"
@@ -290,7 +290,7 @@
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/year_steps_value" />
 
-                    <com.example.stepforward_snapshot_10.ui.history.ProgressChart
+                    <com.tracking.stepforward.ui.history.ProgressChart
                         android:id="@+id/year_chart"
                         android:layout_width="0dp"
                         android:layout_height="80dp"
