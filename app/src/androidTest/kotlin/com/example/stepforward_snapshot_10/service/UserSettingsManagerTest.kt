@@ -19,7 +19,7 @@ import org.junit.Assert.*
 import java.util.*
 
 /**
- * Testable Version des PreferencesManagers, die Dependency Injection unterstützt
+ * Testable Version des UserSettingsManagers, die Dependency Injection unterstützt
  */
 class TestableUserSettingsManager(
     private val context: Context,
@@ -60,15 +60,14 @@ class TestableUserSettingsManager(
 
         // Warnings keys
         private const val KEY_WARNINGS_ENABLED = "warnings_enabled"
+
+        // Step tracking keys (Duplikate entfernt)
+        private const val KEY_WEEKLY_STEPS = "weekly_steps"
+        private const val KEY_MONTHLY_STEPS = "monthly_steps"
     }
 
     // User profile
     override fun setUserName(firstName: String, lastName: String) {
-        val editor = mock(SharedPreferences.Editor::class.java)
-        `when`(sharedPreferences.edit()).thenReturn(editor)
-        `when`(editor.putString(KEY_FIRST_NAME, firstName)).thenReturn(editor)
-        `when`(editor.putString(KEY_LAST_NAME, lastName)).thenReturn(editor)
-
         sharedPreferences.edit()
             .putString(KEY_FIRST_NAME, firstName)
             .putString(KEY_LAST_NAME, lastName)
@@ -85,14 +84,6 @@ class TestableUserSettingsManager(
 
     // Health details
     override fun setHealthDetails(height: Int, weight: Float, age: Int, gender: String, bloodType: String) {
-        val editor = mock(SharedPreferences.Editor::class.java)
-        `when`(sharedPreferences.edit()).thenReturn(editor)
-        `when`(editor.putInt(KEY_HEIGHT, height)).thenReturn(editor)
-        `when`(editor.putFloat(KEY_WEIGHT, weight)).thenReturn(editor)
-        `when`(editor.putInt(KEY_AGE, age)).thenReturn(editor)
-        `when`(editor.putString(KEY_GENDER, gender)).thenReturn(editor)
-        `when`(editor.putString(KEY_BLOOD_TYPE, bloodType)).thenReturn(editor)
-
         sharedPreferences.edit()
             .putInt(KEY_HEIGHT, height)
             .putFloat(KEY_WEIGHT, weight)
@@ -101,7 +92,7 @@ class TestableUserSettingsManager(
             .putString(KEY_BLOOD_TYPE, bloodType)
             .apply()
 
-        // Simuliere Datenbank-Insert ohne coroutine
+        // Simuliere Datenbank-Insert (in echtem Test würde hier mock verwendet)
         val healthData = UserFitnessProfile(
             firstName = getFirstName(),
             lastName = getLastName(),
@@ -110,7 +101,6 @@ class TestableUserSettingsManager(
             height = height.toDouble(),
             bloodType = bloodType
         )
-        // In echtem Test würde hier healthDetailsDao.insert aufgerufen
     }
 
     override fun getHeight(): Int {
@@ -135,12 +125,6 @@ class TestableUserSettingsManager(
 
     // Goals
     override fun setStepGoals(dailyGoal: Int, weeklyGoal: Int, monthlyGoal: Int) {
-        val editor = mock(SharedPreferences.Editor::class.java)
-        `when`(sharedPreferences.edit()).thenReturn(editor)
-        `when`(editor.putInt(KEY_DAILY_GOAL, dailyGoal)).thenReturn(editor)
-        `when`(editor.putInt(KEY_WEEKLY_GOAL, weeklyGoal)).thenReturn(editor)
-        `when`(editor.putInt(KEY_MONTHLY_GOAL, monthlyGoal)).thenReturn(editor)
-
         sharedPreferences.edit()
             .putInt(KEY_DAILY_GOAL, dailyGoal)
             .putInt(KEY_WEEKLY_GOAL, weeklyGoal)
@@ -162,10 +146,6 @@ class TestableUserSettingsManager(
 
     // Achievements
     override fun updateUserLevel(level: Int) {
-        val editor = mock(SharedPreferences.Editor::class.java)
-        `when`(sharedPreferences.edit()).thenReturn(editor)
-        `when`(editor.putInt(KEY_USER_LEVEL, level)).thenReturn(editor)
-
         sharedPreferences.edit()
             .putInt(KEY_USER_LEVEL, level)
             .apply()
@@ -176,10 +156,6 @@ class TestableUserSettingsManager(
     }
 
     override fun updateStreak(streak: Int) {
-        val editor = mock(SharedPreferences.Editor::class.java)
-        `when`(sharedPreferences.edit()).thenReturn(editor)
-        `when`(editor.putInt(KEY_CURRENT_STREAK, streak)).thenReturn(editor)
-
         sharedPreferences.edit()
             .putInt(KEY_CURRENT_STREAK, streak)
             .apply()
@@ -192,10 +168,6 @@ class TestableUserSettingsManager(
     override fun setLongestStreak(streak: Int) {
         val currentLongest = getLongestStreak()
         if (streak > currentLongest) {
-            val editor = mock(SharedPreferences.Editor::class.java)
-            `when`(sharedPreferences.edit()).thenReturn(editor)
-            `when`(editor.putInt(KEY_LONGEST_STREAK, streak)).thenReturn(editor)
-
             sharedPreferences.edit()
                 .putInt(KEY_LONGEST_STREAK, streak)
                 .apply()
@@ -208,10 +180,6 @@ class TestableUserSettingsManager(
 
     // Warnings
     override fun setWarningsEnabled(enabled: Boolean) {
-        val editor = mock(SharedPreferences.Editor::class.java)
-        `when`(sharedPreferences.edit()).thenReturn(editor)
-        `when`(editor.putBoolean(KEY_WARNINGS_ENABLED, enabled)).thenReturn(editor)
-
         sharedPreferences.edit()
             .putBoolean(KEY_WARNINGS_ENABLED, enabled)
             .apply()
@@ -225,22 +193,18 @@ class TestableUserSettingsManager(
         val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
         val lastRecordedDay = sharedPreferences.getInt(KEY_LAST_STEP_DATE, -1)
 
+        // Update total steps
         val totalSteps = sharedPreferences.getInt(KEY_TOTAL_STEPS, 0) + steps
-        val editor = mock(SharedPreferences.Editor::class.java)
-        `when`(sharedPreferences.edit()).thenReturn(editor)
-        `when`(editor.putInt(KEY_TOTAL_STEPS, totalSteps)).thenReturn(editor)
-
         sharedPreferences.edit().putInt(KEY_TOTAL_STEPS, totalSteps).apply()
 
         if (today != lastRecordedDay) {
-            `when`(editor.putInt(KEY_DAILY_STEPS, steps)).thenReturn(editor)
-            `when`(editor.putInt(KEY_LAST_STEP_DATE, today)).thenReturn(editor)
-
+            // New day - set daily steps and update date
             sharedPreferences.edit()
                 .putInt(KEY_DAILY_STEPS, steps)
                 .putInt(KEY_LAST_STEP_DATE, today)
                 .apply()
 
+            // Check previous day's achievement for streak calculation
             val previousDaySteps = sharedPreferences.getInt(KEY_DAILY_STEPS, 0)
             val dailyGoal = getDailyStepGoal()
 
@@ -255,8 +219,8 @@ class TestableUserSettingsManager(
                 updateStreak(0)
             }
         } else {
+            // Same day - add to daily steps
             val currentDailySteps = sharedPreferences.getInt(KEY_DAILY_STEPS, 0) + steps
-            `when`(editor.putInt(KEY_DAILY_STEPS, currentDailySteps)).thenReturn(editor)
             sharedPreferences.edit().putInt(KEY_DAILY_STEPS, currentDailySteps).apply()
         }
     }
@@ -298,33 +262,43 @@ class TestableUserSettingsManager(
     }
 
     override fun setTotalSteps(steps: Int) {
-        TODO("Not yet implemented")
+        sharedPreferences.edit()
+            .putInt(KEY_TOTAL_STEPS, steps)
+            .apply()
     }
 
     override fun setDailySteps(steps: Int) {
-        TODO("Not yet implemented")
+        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        sharedPreferences.edit()
+            .putInt(KEY_DAILY_STEPS, steps)
+            .putInt(KEY_LAST_STEP_DATE, today)
+            .apply()
     }
 
     override fun getWeeklySteps(): Int {
-        TODO("Not yet implemented")
+        return sharedPreferences.getInt(KEY_WEEKLY_STEPS, 0)
     }
 
     override fun setWeeklySteps(steps: Int) {
-        TODO("Not yet implemented")
+        sharedPreferences.edit()
+            .putInt(KEY_WEEKLY_STEPS, steps)
+            .apply()
     }
 
     override fun getMonthlySteps(): Int {
-        TODO("Not yet implemented")
+        return sharedPreferences.getInt(KEY_MONTHLY_STEPS, 0)
     }
 
     override fun setMonthlySteps(steps: Int) {
-        TODO("Not yet implemented")
+        sharedPreferences.edit()
+            .putInt(KEY_MONTHLY_STEPS, steps)
+            .apply()
     }
 }
 
 @ExperimentalCoroutinesApi
 @RunWith(MockitoJUnitRunner::class)
-class PreferencesManagerTest {
+class UserSettingsManagerTest {
 
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
@@ -343,7 +317,7 @@ class PreferencesManagerTest {
     @Mock
     private lateinit var mockEditor: SharedPreferences.Editor
 
-    private lateinit var preferencesManager: TestableUserSettingsManager
+    private lateinit var userSettingsManager: TestableUserSettingsManager
 
     @Before
     fun setup() {
@@ -354,7 +328,21 @@ class PreferencesManagerTest {
         `when`(mockEditor.putFloat(anyString(), anyFloat())).thenReturn(mockEditor)
         `when`(mockEditor.putBoolean(anyString(), anyBoolean())).thenReturn(mockEditor)
 
-        preferencesManager = TestableUserSettingsManager(mockContext, mockSharedPreferences, mockUserFitnessProfileDao)
+        userSettingsManager = TestableUserSettingsManager(mockContext, mockSharedPreferences, mockUserFitnessProfileDao)
+    }
+
+    // === USER PROFILE TESTS ===
+    @Test
+    fun setUserName_shouldStoreFirstAndLastName() {
+        val firstName = "Max"
+        val lastName = "Mustermann"
+
+        userSettingsManager.setUserName(firstName, lastName)
+
+        verify(mockSharedPreferences).edit()
+        verify(mockEditor).putString("first_name", firstName)
+        verify(mockEditor).putString("last_name", lastName)
+        verify(mockEditor).apply()
     }
 
     @Test
@@ -362,7 +350,7 @@ class PreferencesManagerTest {
         val expectedFirstName = "Max"
         `when`(mockSharedPreferences.getString("first_name", "")).thenReturn(expectedFirstName)
 
-        val result = preferencesManager.getFirstName()
+        val result = userSettingsManager.getFirstName()
 
         assertEquals(expectedFirstName, result)
         verify(mockSharedPreferences).getString("first_name", "")
@@ -372,7 +360,7 @@ class PreferencesManagerTest {
     fun getFirstName_shouldReturnEmptyStringWhenNotSet() {
         `when`(mockSharedPreferences.getString("first_name", "")).thenReturn("")
 
-        val result = preferencesManager.getFirstName()
+        val result = userSettingsManager.getFirstName()
 
         assertEquals("", result)
     }
@@ -382,19 +370,38 @@ class PreferencesManagerTest {
         val expectedLastName = "Mustermann"
         `when`(mockSharedPreferences.getString("last_name", "")).thenReturn(expectedLastName)
 
-        val result = preferencesManager.getLastName()
+        val result = userSettingsManager.getLastName()
 
         assertEquals(expectedLastName, result)
         verify(mockSharedPreferences).getString("last_name", "")
     }
 
+    // === HEALTH DETAILS TESTS ===
+    @Test
+    fun setHealthDetails_shouldStoreAllHealthData() {
+        val height = 180
+        val weight = 75.5f
+        val age = 25
+        val gender = "male"
+        val bloodType = "A+"
+
+        userSettingsManager.setHealthDetails(height, weight, age, gender, bloodType)
+
+        verify(mockSharedPreferences).edit()
+        verify(mockEditor).putInt("height", height)
+        verify(mockEditor).putFloat("weight", weight)
+        verify(mockEditor).putInt("age", age)
+        verify(mockEditor).putString("gender", gender)
+        verify(mockEditor).putString("blood_type", bloodType)
+        verify(mockEditor).apply()
+    }
 
     @Test
     fun getHeight_shouldReturnStoredHeight() {
         val expectedHeight = 180
         `when`(mockSharedPreferences.getInt("height", 0)).thenReturn(expectedHeight)
 
-        val result = preferencesManager.getHeight()
+        val result = userSettingsManager.getHeight()
 
         assertEquals(expectedHeight, result)
         verify(mockSharedPreferences).getInt("height", 0)
@@ -405,7 +412,7 @@ class PreferencesManagerTest {
         val expectedWeight = 75.5f
         `when`(mockSharedPreferences.getFloat("weight", 0f)).thenReturn(expectedWeight)
 
-        val result = preferencesManager.getWeight()
+        val result = userSettingsManager.getWeight()
 
         assertEquals(expectedWeight, result, 0.01f)
         verify(mockSharedPreferences).getFloat("weight", 0f)
@@ -415,17 +422,32 @@ class PreferencesManagerTest {
     fun getAge_shouldReturnZeroWhenNotSet() {
         `when`(mockSharedPreferences.getInt("age", 0)).thenReturn(0)
 
-        val result = preferencesManager.getAge()
+        val result = userSettingsManager.getAge()
 
         assertEquals(0, result)
     }
 
+    // === GOALS TESTS ===
+    @Test
+    fun setStepGoals_shouldStoreAllGoals() {
+        val dailyGoal = 12000
+        val weeklyGoal = 80000
+        val monthlyGoal = 350000
+
+        userSettingsManager.setStepGoals(dailyGoal, weeklyGoal, monthlyGoal)
+
+        verify(mockSharedPreferences).edit()
+        verify(mockEditor).putInt("daily_goal", dailyGoal)
+        verify(mockEditor).putInt("weekly_goal", weeklyGoal)
+        verify(mockEditor).putInt("monthly_goal", monthlyGoal)
+        verify(mockEditor).apply()
+    }
 
     @Test
     fun getDailyStepGoal_shouldReturnDefaultWhenNotSet() {
         `when`(mockSharedPreferences.getInt("daily_goal", 10000)).thenReturn(10000)
 
-        val result = preferencesManager.getDailyStepGoal()
+        val result = userSettingsManager.getDailyStepGoal()
 
         assertEquals(10000, result)
         verify(mockSharedPreferences).getInt("daily_goal", 10000)
@@ -436,39 +458,86 @@ class PreferencesManagerTest {
         val expectedGoal = 15000
         `when`(mockSharedPreferences.getInt("daily_goal", 10000)).thenReturn(expectedGoal)
 
-        val result = preferencesManager.getDailyStepGoal()
+        val result = userSettingsManager.getDailyStepGoal()
 
         assertEquals(expectedGoal, result)
     }
 
+    // === ACHIEVEMENTS TESTS ===
+    @Test
+    fun updateUserLevel_shouldStoreNewLevel() {
+        val newLevel = 5
+
+        userSettingsManager.updateUserLevel(newLevel)
+
+        verify(mockSharedPreferences).edit()
+        verify(mockEditor).putInt("user_level", newLevel)
+        verify(mockEditor).apply()
+    }
 
     @Test
     fun getUserLevel_shouldReturnDefaultLevelOneWhenNotSet() {
         `when`(mockSharedPreferences.getInt("user_level", 1)).thenReturn(1)
 
-        val result = preferencesManager.getUserLevel()
+        val result = userSettingsManager.getUserLevel()
 
         assertEquals(1, result)
         verify(mockSharedPreferences).getInt("user_level", 1)
     }
 
+    @Test
+    fun updateStreak_shouldStoreNewStreak() {
+        val newStreak = 7
+
+        userSettingsManager.updateStreak(newStreak)
+
+        verify(mockSharedPreferences).edit()
+        verify(mockEditor).putInt("current_streak", newStreak)
+        verify(mockEditor).apply()
+    }
 
     @Test
     fun getCurrentStreak_shouldReturnZeroWhenNotSet() {
         `when`(mockSharedPreferences.getInt("current_streak", 0)).thenReturn(0)
 
-        val result = preferencesManager.getCurrentStreak()
+        val result = userSettingsManager.getCurrentStreak()
 
         assertEquals(0, result)
         verify(mockSharedPreferences).getInt("current_streak", 0)
     }
 
-    // Step Tracking Tests
+    @Test
+    fun setLongestStreak_shouldUpdateOnlyWhenNewStreakIsLonger() {
+        val currentLongest = 5
+        val newStreak = 7
+
+        `when`(mockSharedPreferences.getInt("longest_streak", 0)).thenReturn(currentLongest)
+
+        userSettingsManager.setLongestStreak(newStreak)
+
+        verify(mockSharedPreferences).edit()
+        verify(mockEditor).putInt("longest_streak", newStreak)
+        verify(mockEditor).apply()
+    }
+
+    @Test
+    fun setLongestStreak_shouldNotUpdateWhenNewStreakIsShorter() {
+        val currentLongest = 10
+        val newStreak = 7
+
+        `when`(mockSharedPreferences.getInt("longest_streak", 0)).thenReturn(currentLongest)
+
+        userSettingsManager.setLongestStreak(newStreak)
+
+        verify(mockSharedPreferences, never()).edit()
+    }
+
+    // === STEP TRACKING TESTS ===
     @Test
     fun getTotalSteps_shouldReturnZeroWhenNotSet() {
         `when`(mockSharedPreferences.getInt("total_steps", 0)).thenReturn(0)
 
-        val result = preferencesManager.getTotalSteps()
+        val result = userSettingsManager.getTotalSteps()
 
         assertEquals(0, result)
         verify(mockSharedPreferences).getInt("total_steps", 0)
@@ -479,11 +548,105 @@ class PreferencesManagerTest {
         val expectedSteps = 50000
         `when`(mockSharedPreferences.getInt("total_steps", 0)).thenReturn(expectedSteps)
 
-        val result = preferencesManager.getTotalSteps()
+        val result = userSettingsManager.getTotalSteps()
 
         assertEquals(expectedSteps, result)
     }
 
+    @Test
+    fun setTotalSteps_shouldStoreTotalSteps() {
+        val totalSteps = 25000
+
+        userSettingsManager.setTotalSteps(totalSteps)
+
+        verify(mockSharedPreferences).edit()
+        verify(mockEditor).putInt("total_steps", totalSteps)
+        verify(mockEditor).apply()
+    }
+
+    @Test
+    fun setDailySteps_shouldStoreDailyStepsWithCurrentDate() {
+        val dailySteps = 8500
+        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+
+        userSettingsManager.setDailySteps(dailySteps)
+
+        verify(mockSharedPreferences).edit()
+        verify(mockEditor).putInt("daily_steps", dailySteps)
+        verify(mockEditor).putInt("last_step_date", today)
+        verify(mockEditor).apply()
+    }
+
+    @Test
+    fun getDailySteps_shouldReturnZeroForNewDay() {
+        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        val yesterday = today - 1
+
+        `when`(mockSharedPreferences.getInt("last_step_date", -1)).thenReturn(yesterday)
+
+        val result = userSettingsManager.getDailySteps()
+
+        assertEquals(0, result)
+    }
+
+    @Test
+    fun getDailySteps_shouldReturnStoredStepsForToday() {
+        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        val expectedSteps = 8500
+
+        `when`(mockSharedPreferences.getInt("last_step_date", -1)).thenReturn(today)
+        `when`(mockSharedPreferences.getInt("daily_steps", 0)).thenReturn(expectedSteps)
+
+        val result = userSettingsManager.getDailySteps()
+
+        assertEquals(expectedSteps, result)
+    }
+
+    @Test
+    fun getWeeklySteps_shouldReturnStoredWeeklySteps() {
+        val expectedWeeklySteps = 45000
+        `when`(mockSharedPreferences.getInt("weekly_steps", 0)).thenReturn(expectedWeeklySteps)
+
+        val result = userSettingsManager.getWeeklySteps()
+
+        assertEquals(expectedWeeklySteps, result)
+        verify(mockSharedPreferences).getInt("weekly_steps", 0)
+    }
+
+    @Test
+    fun setWeeklySteps_shouldStoreWeeklySteps() {
+        val weeklySteps = 52000
+
+        userSettingsManager.setWeeklySteps(weeklySteps)
+
+        verify(mockSharedPreferences).edit()
+        verify(mockEditor).putInt("weekly_steps", weeklySteps)
+        verify(mockEditor).apply()
+    }
+
+    @Test
+    fun getMonthlySteps_shouldReturnStoredMonthlySteps() {
+        val expectedMonthlySteps = 180000
+        `when`(mockSharedPreferences.getInt("monthly_steps", 0)).thenReturn(expectedMonthlySteps)
+
+        val result = userSettingsManager.getMonthlySteps()
+
+        assertEquals(expectedMonthlySteps, result)
+        verify(mockSharedPreferences).getInt("monthly_steps", 0)
+    }
+
+    @Test
+    fun setMonthlySteps_shouldStoreMonthlySteps() {
+        val monthlySteps = 220000
+
+        userSettingsManager.setMonthlySteps(monthlySteps)
+
+        verify(mockSharedPreferences).edit()
+        verify(mockEditor).putInt("monthly_steps", monthlySteps)
+        verify(mockEditor).apply()
+    }
+
+    // === GOAL ACHIEVEMENT TESTS ===
     @Test
     fun isDailyGoalAchieved_shouldReturnTrueWhenGoalIsMet() {
         val dailySteps = 12000
@@ -494,7 +657,7 @@ class PreferencesManagerTest {
         `when`(mockSharedPreferences.getInt("daily_steps", 0)).thenReturn(dailySteps)
         `when`(mockSharedPreferences.getInt("daily_goal", 10000)).thenReturn(dailyGoal)
 
-        val result = preferencesManager.isDailyGoalAchieved()
+        val result = userSettingsManager.isDailyGoalAchieved()
 
         assertTrue(result)
     }
@@ -509,47 +672,36 @@ class PreferencesManagerTest {
         `when`(mockSharedPreferences.getInt("daily_steps", 0)).thenReturn(dailySteps)
         `when`(mockSharedPreferences.getInt("daily_goal", 10000)).thenReturn(dailyGoal)
 
-        val result = preferencesManager.isDailyGoalAchieved()
+        val result = userSettingsManager.isDailyGoalAchieved()
 
         assertFalse(result)
     }
 
+    // === WARNING TESTS ===
     @Test
-    fun getDailySteps_shouldReturnZeroForNewDay() {
-        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-        val yesterday = today - 1
+    fun setWarningsEnabled_shouldStoreWarningPreference() {
+        val enabled = false
 
-        `when`(mockSharedPreferences.getInt("last_step_date", -1)).thenReturn(yesterday)
+        userSettingsManager.setWarningsEnabled(enabled)
 
-        val result = preferencesManager.getDailySteps()
-
-        assertEquals(0, result)
+        verify(mockSharedPreferences).edit()
+        verify(mockEditor).putBoolean("warnings_enabled", enabled)
+        verify(mockEditor).apply()
     }
 
     @Test
-    fun getDailySteps_shouldReturnStoredStepsForToday() {
-        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-        val expectedSteps = 8500
+    fun getWarningsEnabled_shouldReturnTrueByDefault() {
+        `when`(mockSharedPreferences.getBoolean("warnings_enabled", true)).thenReturn(true)
 
-        `when`(mockSharedPreferences.getInt("last_step_date", -1)).thenReturn(today)
-        `when`(mockSharedPreferences.getInt("daily_steps", 0)).thenReturn(expectedSteps)
+        val result = userSettingsManager.getWarningsEnabled()
 
-        val result = preferencesManager.getDailySteps()
-
-        assertEquals(expectedSteps, result)
+        assertTrue(result)
+        verify(mockSharedPreferences).getBoolean("warnings_enabled", true)
     }
 
     // Hilfsfunktionen für bessere Lesbarkeit
-    private inline fun <reified T : Any> argumentCaptor(): org.mockito.ArgumentCaptor<T> =
-        org.mockito.ArgumentCaptor.forClass(T::class.java)
-
-    private fun <T> any(): T = org.mockito.Mockito.any()
-
-    private fun anyString(): String = org.mockito.Mockito.anyString()
-
-    private fun anyInt(): Int = org.mockito.Mockito.anyInt()
-
-    private fun anyFloat(): Float = org.mockito.Mockito.anyFloat()
-
-    private fun anyBoolean(): Boolean = org.mockito.Mockito.anyBoolean()
+    private fun anyString(): String = org.mockito.ArgumentMatchers.anyString()
+    private fun anyInt(): Int = org.mockito.ArgumentMatchers.anyInt()
+    private fun anyFloat(): Float = org.mockito.ArgumentMatchers.anyFloat()
+    private fun anyBoolean(): Boolean = org.mockito.ArgumentMatchers.anyBoolean()
 }
