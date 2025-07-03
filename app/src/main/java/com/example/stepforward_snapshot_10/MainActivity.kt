@@ -14,8 +14,8 @@ import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
 import com.example.stepforward_snapshot_10.databinding.ActivityMainBinding
-import com.example.stepforward_snapshot_10.service.StepManager
-import com.example.stepforward_snapshot_10.ui.popup.PebblesPopupManager
+import com.example.stepforward_snapshot_10.service.ActivityTrackingManager
+import com.example.stepforward_snapshot_10.ui.pebblesInteraction.PebblesInteractionManager
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
@@ -23,7 +23,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val ACTIVITY_RECOGNITION_REQUEST_CODE = 100
     private val FOREGROUND_SERVICE_REQUEST_CODE = 101
-    private lateinit var stepManager: StepManager
+    private lateinit var activityTrackingManager: ActivityTrackingManager
 
     // Name und Schlüssel für SharedPreferences
     private val PREFS_NAME = "app_prefs"
@@ -45,14 +45,14 @@ class MainActivity : AppCompatActivity() {
 
         if (isFirstStart) {
             // Erster Start: Welcome
-            PebblesPopupManager.showWelcome(this)
+            PebblesInteractionManager.showWelcome(this)
             // Flag setzen, damit es beim nächsten Mal welcome_back heißt
             prefs.edit()
                 .putBoolean(KEY_FIRST_START, false)
                 .apply()
         } else {
             // Alle weiteren Starts: Welcome Back
-            PebblesPopupManager.showWelcomeBack(this)
+            PebblesInteractionManager.showWelcomeBack(this)
         }
 
         // Navigation setup
@@ -69,7 +69,7 @@ class MainActivity : AppCompatActivity() {
         navView.setupWithNavController(navController)
 
         // StepManager initialisieren
-        stepManager = StepManager(this)
+        activityTrackingManager = ActivityTrackingManager(this)
 
         // Berechtigungen prüfen und anfordern
         checkAndRequestPermissions()

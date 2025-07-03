@@ -6,26 +6,26 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.example.stepforward_snapshot_10.controller.AchievementController
-import com.example.stepforward_snapshot_10.controller.IAchievementController
-import com.example.stepforward_snapshot_10.controller.ISettingsController
-import com.example.stepforward_snapshot_10.controller.IStepController
-import com.example.stepforward_snapshot_10.controller.SettingsController
-import com.example.stepforward_snapshot_10.controller.StepController
-import com.example.stepforward_snapshot_10.data.achievement.AchievementDatabase
-import com.example.stepforward_snapshot_10.repository.AchievementRepository
-import com.example.stepforward_snapshot_10.repository.IAchievementRepository
-import com.example.stepforward_snapshot_10.repository.IStepRepository
-import com.example.stepforward_snapshot_10.repository.StepRepository
-import com.example.stepforward_snapshot_10.service.AchievementManager
-import com.example.stepforward_snapshot_10.service.IAchievementManager
-import com.example.stepforward_snapshot_10.service.IPreferencesManager
-import com.example.stepforward_snapshot_10.service.IStepManager
-import com.example.stepforward_snapshot_10.service.PreferencesManager
-import com.example.stepforward_snapshot_10.service.StepManager
+import com.example.stepforward_snapshot_10.controller.FitnessMilestoneController
+import com.example.stepforward_snapshot_10.controller.IFitnessMilestoneController
+import com.example.stepforward_snapshot_10.controller.IUserPreferenceController
+import com.example.stepforward_snapshot_10.controller.IDailyActivityController
+import com.example.stepforward_snapshot_10.controller.UserPreferenceController
+import com.example.stepforward_snapshot_10.controller.DailyActivityController
+import com.example.stepforward_snapshot_10.data.fitnessMilestones.FitnessMilestoneDatabase
+import com.example.stepforward_snapshot_10.repository.FitnessMilestoneRepository
+import com.example.stepforward_snapshot_10.repository.IFitnessMilestoneRepository
+import com.example.stepforward_snapshot_10.repository.IDailyActivityRepository
+import com.example.stepforward_snapshot_10.repository.DailyActivityRepository
+import com.example.stepforward_snapshot_10.service.FitnessRewardManager
+import com.example.stepforward_snapshot_10.service.IFitnessRewardManager
+import com.example.stepforward_snapshot_10.service.IUserSettingsManager
+import com.example.stepforward_snapshot_10.service.IActivityTrackingManager
+import com.example.stepforward_snapshot_10.service.UserSettingsManager
+import com.example.stepforward_snapshot_10.service.ActivityTrackingManager
 import kotlinx.coroutines.launch
 
-class HomeViewModel(application: Application) : AndroidViewModel(application), StepController.OnStepCountListener {
+class HomeViewModel(application: Application) : AndroidViewModel(application), DailyActivityController.OnStepCountListener {
 
     // LiveData für die UI
     private val _steps = MutableLiveData<Int>()
@@ -45,19 +45,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
     private val _uploadStatus = MutableLiveData<Pair<Boolean, String>>()
     val uploadStatus: LiveData<Pair<Boolean, String>> = _uploadStatus
 
-    private val settingsController: ISettingsController = SettingsController(application.applicationContext)
+    private val settingsController: IUserPreferenceController = UserPreferenceController(application.applicationContext)
 
     // Services und Controller mit Interfaces
-    private val stepManager: IStepManager = StepManager(application.applicationContext)
-    private val stepController: IStepController = StepController(application.applicationContext, stepManager)
-    private val preferencesManager: IPreferencesManager = PreferencesManager(application.applicationContext)
-    private val stepRepository: IStepRepository = StepRepository()
+    private val activityTrackingManager: IActivityTrackingManager = ActivityTrackingManager(application.applicationContext)
+    private val dailyActivityController: IDailyActivityController = DailyActivityController(application.applicationContext, activityTrackingManager)
+    private val preferencesManager: IUserSettingsManager = UserSettingsManager(application.applicationContext)
+    private val dailyActivityRepository: IDailyActivityRepository = DailyActivityRepository()
 
     // Achievement-Komponenten initialisieren*
-    private val database = AchievementDatabase.getDatabase(application.applicationContext)
-    private val achievementRepository: IAchievementRepository = AchievementRepository(database.achievementDao())
-    private val achievementManager: IAchievementManager = AchievementManager(application.applicationContext, achievementRepository)
-    private val achievementController: IAchievementController = AchievementController(achievementRepository, achievementManager)
+    private val database = FitnessMilestoneDatabase.getDatabase(application.applicationContext)
+    private val fitnessMilestoneRepository: IFitnessMilestoneRepository = FitnessMilestoneRepository(database.achievementDao())
+    private val fitnessRewardManager: IFitnessRewardManager = FitnessRewardManager(application.applicationContext, fitnessMilestoneRepository)
+    private val fitnessMilestoneController: IFitnessMilestoneController = FitnessMilestoneController(fitnessMilestoneRepository, fitnessRewardManager)
 
     // Konfigurationswerte
     private val CALORIES_PER_STEP = 0.04 // Durchschnittlicher Kalorienverbrauch pro Schritt
@@ -97,8 +97,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
      */
     fun startStepCounting() {
         // Wenn ein Schrittsensor vorhanden ist, Zählung starten
-        if (stepController.hasStepSensor()) {
-            stepController.startCounting(this)
+        if (dailyActivityController.hasStepSensor()) {
+            dailyActivityController.startCounting(this)
             Log.d(TAG, "ViewModel als StepController-Listener registriert")
         }
     }
@@ -107,7 +107,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
      * Beendet die Schrittezählung und entfernt den Listener
      */
     fun stopStepCounting() {
-        stepController.stopCounting()
+        dailyActivityController.stopCounting()
         Log.d(TAG, "ViewModel als StepController-Listener entfernt und Zählung beendet")
     }
 
@@ -115,7 +115,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
      * Entfernt den Listener, lässt aber die Zählung weiterlaufen
      */
     fun unregisterStepListener() {
-        stepController.stopCounting()
+        dailyActivityController.stopCounting()
         Log.d(TAG, "ViewModel als StepController-Listener entfernt")
     }
 
@@ -136,7 +136,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
      */
     private fun observeStepDatabase() {
         // StepManager beobachten für Schrittaktualisierungen aus der Datenbank
-        stepManager.getTodayStepData().observeForever { stepDataList ->
+        activityTrackingManager.getTodayStepData().observeForever { stepDataList ->
             val totalSteps = stepDataList.sumOf { it.steps }
             Log.d(TAG, "LiveData aus DB geladen: $totalSteps Schritte insgesamt")
             updateStepData(totalSteps)
@@ -153,11 +153,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
         viewModelScope.launch {
             try {
                 // Schritt-basierte Achievements über Controller prüfen
-                achievementController.checkAndUnlockStepAchievements(totalSteps)
+                fitnessMilestoneController.checkAndUnlockStepAchievements(totalSteps)
 
                 // Streak-basierte Achievements prüfen
                 val currentStreak = preferencesManager.getCurrentStreak()
-                achievementController.checkAndUnlockStreakAchievements(currentStreak)
+                fitnessMilestoneController.checkAndUnlockStreakAchievements(currentStreak)
 
                 Log.d(TAG, "Achievement-Prüfung durchgeführt für $totalSteps Schritte, Streak: $currentStreak")
             } catch (e: Exception) {
@@ -199,7 +199,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
         viewModelScope.launch {
             val name = "$firstName $lastName"
             Log.d(TAG, "Versuche Schritte hochzuladen: Name=$name, Schritte=$steps")
-            val result = stepRepository.uploadSteps(name, steps)
+            val result = dailyActivityRepository.uploadSteps(name, steps)
             _uploadStatus.postValue(result)
         }
     }
@@ -214,8 +214,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
     /**
      * Gibt Zugriff auf den AchievementController für andere Komponenten
      */
-    fun getAchievementController(): IAchievementController {
-        return achievementController
+    fun getAchievementController(): IFitnessMilestoneController {
+        return fitnessMilestoneController
     }
 
     /**
@@ -225,9 +225,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), S
         super.onCleared()
 
         // StepController stopppen
-        stepController.stopCounting()
+        dailyActivityController.stopCounting()
 
         // LiveData Observer entfernen - wichtig um Memory Leaks zu vermeiden!
-        stepManager.getTodayStepData().removeObserver { }
+        activityTrackingManager.getTodayStepData().removeObserver { }
     }
 }

@@ -42,15 +42,15 @@
             </intent-filter>
         </activity>
         <activity
-            android:name="com.example.stepforward_snapshot_10.ui.settings.activities.GoalsActivity"
+            android:name="com.example.stepforward_snapshot_10.ui.settings.activities.FitnessGoalsActivity"
             android:exported="false">
         </activity>
         <activity
-            android:name="com.example.stepforward_snapshot_10.ui.settings.activities.AchievementsActivity"
+            android:name="com.example.stepforward_snapshot_10.ui.settings.activities.FitnessMilestonesActivity"
             android:exported="false">
         </activity>
         <activity
-            android:name="com.example.stepforward_snapshot_10.ui.settings.activities.HealthDetailsActivity"
+            android:name="com.example.stepforward_snapshot_10.ui.settings.activities.UserProfileActivity"
             android:exported="false">
         </activity>
     </application>

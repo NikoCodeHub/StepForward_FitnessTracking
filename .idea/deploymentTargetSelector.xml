@@ -13,19 +13,19 @@
         </DropdownSelection>
         <DialogSelection />
       </SelectionState>
-      <SelectionState runConfigName="StepControllerIntegrationTest">
+      <SelectionState runConfigName="HealthDetailsIntegrationTest">
         <option name="selectionMode" value="DROPDOWN" />
       </SelectionState>
-      <SelectionState runConfigName="StepManagerTest">
+      <SelectionState runConfigName="StepForwardEndToEndTest">
         <option name="selectionMode" value="DROPDOWN" />
       </SelectionState>
-      <SelectionState runConfigName="AchievementManagerTest">
+      <SelectionState runConfigName="AchievementDaoTest">
         <option name="selectionMode" value="DROPDOWN" />
       </SelectionState>
-      <SelectionState runConfigName="PreferencesManagerTest">
+      <SelectionState runConfigName="HealthDetailsActivityInstrumentationTest">
         <option name="selectionMode" value="DROPDOWN" />
       </SelectionState>
-      <SelectionState runConfigName="AchievementTest">
+      <SelectionState runConfigName="AchievementsActivitySimpleTest">
         <option name="selectionMode" value="DROPDOWN" />
       </SelectionState>
     </selectionStates>

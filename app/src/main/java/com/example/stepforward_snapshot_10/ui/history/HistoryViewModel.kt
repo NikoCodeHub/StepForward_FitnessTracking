@@ -6,15 +6,15 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.example.stepforward_snapshot_10.data.stepData.StepData
-import com.example.stepforward_snapshot_10.service.StepManager
+import com.example.stepforward_snapshot_10.data.dailyActivity.DailyActivityRecord
+import com.example.stepforward_snapshot_10.service.ActivityTrackingManager
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 
 class HistoryViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val stepManager = StepManager(application.applicationContext)
+    private val activityTrackingManager = ActivityTrackingManager(application.applicationContext)
 
     private val TAG = "HistoryViewModel"
 
@@ -79,7 +79,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
      * Lädt die Tagesdaten
      */
     private fun loadTodayData() {
-        stepManager.getTodayStepData().observeForever { stepDataList ->
+        activityTrackingManager.getTodayStepData().observeForever { stepDataList ->
             val todaySteps = stepDataList.sumOf { it.steps }
             _todaySteps.value = formatLargeNumber(todaySteps)
             Log.d(TAG, "Heute Schritte: $todaySteps")
@@ -113,7 +113,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 val endOfWeek = calendar.timeInMillis
 
                 // Schritte für diese Woche abfragen
-                val weekSteps = stepManager.getTotalStepsForPeriod(startOfWeek, endOfWeek)
+                val weekSteps = activityTrackingManager.getTotalStepsForPeriod(startOfWeek, endOfWeek)
                 _weekSteps.postValue(formatLargeNumber(weekSteps))
                 Log.d(TAG, "Woche Schritte: $weekSteps")
 
@@ -152,7 +152,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 val endOfMonth = calendar.timeInMillis
 
                 // Schritte für diesen Monat abfragen
-                val monthSteps = stepManager.getTotalStepsForPeriod(startOfMonth, endOfMonth)
+                val monthSteps = activityTrackingManager.getTotalStepsForPeriod(startOfMonth, endOfMonth)
                 _monthSteps.postValue(formatLargeNumber(monthSteps))
                 Log.d(TAG, "Monat Schritte: $monthSteps")
 
@@ -191,7 +191,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 val endOfYear = calendar.timeInMillis
 
                 // Schritte für dieses Jahr abfragen
-                val yearSteps = stepManager.getTotalStepsForPeriod(startOfYear, endOfYear)
+                val yearSteps = activityTrackingManager.getTotalStepsForPeriod(startOfYear, endOfYear)
                 _yearSteps.postValue(formatLargeNumber(yearSteps))
                 Log.d(TAG, "Jahr Schritte: $yearSteps")
 
@@ -216,7 +216,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 val endTime = System.currentTimeMillis()
 
                 // Gesamtschritte abfragen
-                val allTimeSteps = stepManager.getTotalStepsForPeriod(startTime, endTime)
+                val allTimeSteps = activityTrackingManager.getTotalStepsForPeriod(startTime, endTime)
                 _allTimeSteps.postValue(formatLargeNumber(allTimeSteps))
                 Log.d(TAG, "Gesamtschritte: $allTimeSteps")
 
@@ -231,10 +231,10 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
     }
 
     // Stundendaten für den aktuellen Tag sammeln
-    private fun getHourlyStepData(stepDataList: List<StepData>): IntArray {
+    private fun getHourlyStepData(dailyActivityRecordList: List<DailyActivityRecord>): IntArray {
         val hourlySteps = IntArray(24) { 0 }
 
-        for (stepData in stepDataList) {
+        for (stepData in dailyActivityRecordList) {
             val calendar = Calendar.getInstance().apply {
                 timeInMillis = stepData.timestamp
             }
@@ -260,7 +260,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
             calendar.set(Calendar.SECOND, 59)
             val dayEnd = calendar.timeInMillis
 
-            val steps = stepManager.getTotalStepsForPeriod(dayStart, dayEnd)
+            val steps = activityTrackingManager.getTotalStepsForPeriod(dayStart, dayEnd)
             dailySteps[i] = steps
         }
 
@@ -282,7 +282,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
             calendar.set(Calendar.SECOND, 59)
             val dayEnd = calendar.timeInMillis
 
-            val steps = stepManager.getTotalStepsForPeriod(dayStart, dayEnd)
+            val steps = activityTrackingManager.getTotalStepsForPeriod(dayStart, dayEnd)
             dailySteps[day] = steps
         }
 
@@ -307,7 +307,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
             calendar.set(Calendar.SECOND, 59)
             val monthEnd = calendar.timeInMillis
 
-            val steps = stepManager.getTotalStepsForPeriod(monthStart, monthEnd)
+            val steps = activityTrackingManager.getTotalStepsForPeriod(monthStart, monthEnd)
             monthlySteps[month] = steps
         }
 
@@ -338,7 +338,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
             calendar.set(Calendar.SECOND, 59)
             val yearEnd = calendar.timeInMillis
 
-            val steps = stepManager.getTotalStepsForPeriod(yearStart, yearEnd)
+            val steps = activityTrackingManager.getTotalStepsForPeriod(yearStart, yearEnd)
             yearlySteps[i] = steps
         }
 

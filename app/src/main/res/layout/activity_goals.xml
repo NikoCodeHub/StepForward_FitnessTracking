@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="#002211"
     android:layout_marginTop="24dp"
-    tools:context=".ui.settings.activities.GoalsActivity">
+    tools:context=".ui.settings.activities.FitnessGoalsActivity">
 
     <!-- Toolbar -->
     <androidx.appcompat.widget.Toolbar

@@ -5,13 +5,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.example.stepforward_snapshot_10.controller.ISettingsController
-import com.example.stepforward_snapshot_10.controller.SettingsController
+import com.example.stepforward_snapshot_10.controller.IUserPreferenceController
+import com.example.stepforward_snapshot_10.controller.UserPreferenceController
 import kotlinx.coroutines.launch
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val settingsController: ISettingsController = SettingsController(application.applicationContext)
+    private val settingsController: IUserPreferenceController = UserPreferenceController(application.applicationContext)
 
     // LiveData für die UI
     private val _bmi = MutableLiveData<Double>()
@@ -29,7 +29,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val TAG = "SettingsViewModel"
 
     // Callback-Implementierung für Settings-Änderungen
-    private val settingsChangeListener = object : ISettingsController.OnSettingsChangeListener {
+    private val settingsChangeListener = object : IUserPreferenceController.OnSettingsChangeListener {
         override fun onBMICalculated(bmi: Double) {
             _bmi.value = bmi
         }
@@ -97,7 +97,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      */
     fun getBMICategory(): String {
         val bmiValue = _bmi.value ?: 0.0
-        return if (settingsController is SettingsController) {
+        return if (settingsController is UserPreferenceController) {
             settingsController.getBMICategory(bmiValue)
         } else {
             // Fallback für Interface-Implementierung
@@ -114,7 +114,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      * Überprüft, ob ein vollständiges Gesundheitsprofil vorhanden ist
      */
     fun hasCompleteHealthProfile(): Boolean {
-        return if (settingsController is SettingsController) {
+        return if (settingsController is UserPreferenceController) {
             settingsController.hasCompleteHealthProfile()
         } else {
             // Fallback für Interface-Implementierung

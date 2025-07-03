@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#002211"
-    tools:context=".ui.settings.activities.AchievementsActivity">
+    tools:context=".ui.settings.activities.FitnessMilestonesActivity">
 
     <!-- Toolbar -->
     <androidx.appcompat.widget.Toolbar

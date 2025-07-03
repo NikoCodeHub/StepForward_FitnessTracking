@@ -19,10 +19,10 @@ class HistoryFragment : Fragment() {
     private lateinit var yearStepsTextView: TextView
     private lateinit var allTimeStepsTextView: TextView
 
-    private lateinit var todayChartView: HistoryChartView
-    private lateinit var weekChartView: HistoryChartView
-    private lateinit var monthChartView: HistoryChartView  // FIXED: Hinzugefügt
-    private lateinit var yearChartView: HistoryChartView
+    private lateinit var todayChartView: ProgressChart
+    private lateinit var weekChartView: ProgressChart
+    private lateinit var monthChartView: ProgressChart  // FIXED: Hinzugefügt
+    private lateinit var yearChartView: ProgressChart
 
     private lateinit var viewModel: HistoryViewModel
 
@@ -48,10 +48,10 @@ class HistoryFragment : Fragment() {
         yearChartView = root.findViewById(R.id.year_chart)
 
         // FIXED: Chart-Typen setzen
-        todayChartView.setChartType(HistoryChartView.ChartType.DAY)
-        weekChartView.setChartType(HistoryChartView.ChartType.WEEK)
-        monthChartView.setChartType(HistoryChartView.ChartType.MONTH)
-        yearChartView.setChartType(HistoryChartView.ChartType.YEAR)
+        todayChartView.setChartType(ProgressChart.ChartType.DAY)
+        weekChartView.setChartType(ProgressChart.ChartType.WEEK)
+        monthChartView.setChartType(ProgressChart.ChartType.MONTH)
+        yearChartView.setChartType(ProgressChart.ChartType.YEAR)
 
         return root
     }

@@ -11,9 +11,9 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.example.stepforward_snapshot_10.R
-import com.example.stepforward_snapshot_10.ui.settings.activities.AchievementsActivity
-import com.example.stepforward_snapshot_10.ui.settings.activities.GoalsActivity
-import com.example.stepforward_snapshot_10.ui.settings.activities.HealthDetailsActivity
+import com.example.stepforward_snapshot_10.ui.settings.activities.FitnessMilestonesActivity
+import com.example.stepforward_snapshot_10.ui.settings.activities.FitnessGoalsActivity
+import com.example.stepforward_snapshot_10.ui.settings.activities.UserProfileActivity
 
 class SettingsFragment : Fragment() {
 
@@ -92,17 +92,17 @@ class SettingsFragment : Fragment() {
     private fun setupClickListeners() {
         // Set click listeners for buttons
         editHealthButton.setOnClickListener {
-            val intent = Intent(requireContext(), HealthDetailsActivity::class.java)
+            val intent = Intent(requireContext(), UserProfileActivity::class.java)
             startActivity(intent)
         }
 
         editGoalsButton.setOnClickListener {
-            val intent = Intent(requireContext(), GoalsActivity::class.java)
+            val intent = Intent(requireContext(), FitnessGoalsActivity::class.java)
             startActivity(intent)
         }
 
         viewAchievementsButton.setOnClickListener {
-            val intent = Intent(requireContext(), AchievementsActivity::class.java)
+            val intent = Intent(requireContext(), FitnessMilestonesActivity::class.java)
             startActivity(intent)
         }
 

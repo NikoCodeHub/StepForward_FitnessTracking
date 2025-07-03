@@ -72,6 +72,7 @@ dependencies {
     implementation(libs.androidx.room.runtime.android)
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.preference.ktx)
     androidTestImplementation(libs.junit.jupiter)
 
     kapt(libs.androidx.room.compiler)
