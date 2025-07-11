@@ -18,283 +18,6 @@ import org.mockito.junit.MockitoJUnitRunner
 import org.junit.Assert.*
 import java.util.*
 
-/**
- * Testable Version des UserSettingsManagers, die Dependency Injection unterstützt
- */
-class TestableUserSettingsManager(
-    private val context: Context,
-    private val sharedPreferences: SharedPreferences,
-    private val userFitnessProfileDao: UserFitnessProfileDao
-) : IUserSettingsManager {
-
-    companion object {
-        private const val KEY_TOTAL_STEPS = "total_steps"
-        private const val KEY_DAILY_STEPS = "daily_steps"
-        private const val KEY_LAST_STEP_DATE = "last_step_date"
-
-        // User profile keys
-        private const val KEY_FIRST_NAME = "first_name"
-        private const val KEY_LAST_NAME = "last_name"
-
-        // Health details keys
-        private const val KEY_HEIGHT = "height"
-        private const val KEY_WEIGHT = "weight"
-        private const val KEY_AGE = "age"
-        private const val KEY_GENDER = "gender"
-        private const val KEY_BLOOD_TYPE = "blood_type"
-
-        // Goals keys
-        private const val KEY_DAILY_GOAL = "daily_goal"
-        private const val KEY_WEEKLY_GOAL = "weekly_goal"
-        private const val KEY_MONTHLY_GOAL = "monthly_goal"
-
-        // Default goals
-        private const val DEFAULT_DAILY_GOAL = 10000
-        private const val DEFAULT_WEEKLY_GOAL = 70000
-        private const val DEFAULT_MONTHLY_GOAL = 300000
-
-        // Achievements keys
-        private const val KEY_USER_LEVEL = "user_level"
-        private const val KEY_CURRENT_STREAK = "current_streak"
-        private const val KEY_LONGEST_STREAK = "longest_streak"
-
-        // Warnings keys
-        private const val KEY_WARNINGS_ENABLED = "warnings_enabled"
-
-        // Step tracking keys (Duplikate entfernt)
-        private const val KEY_WEEKLY_STEPS = "weekly_steps"
-        private const val KEY_MONTHLY_STEPS = "monthly_steps"
-    }
-
-    // User profile
-    override fun setUserName(firstName: String, lastName: String) {
-        sharedPreferences.edit()
-            .putString(KEY_FIRST_NAME, firstName)
-            .putString(KEY_LAST_NAME, lastName)
-            .apply()
-    }
-
-    override fun getFirstName(): String {
-        return sharedPreferences.getString(KEY_FIRST_NAME, "") ?: ""
-    }
-
-    override fun getLastName(): String {
-        return sharedPreferences.getString(KEY_LAST_NAME, "") ?: ""
-    }
-
-    // Health details
-    override fun setHealthDetails(height: Int, weight: Float, age: Int, gender: String, bloodType: String) {
-        sharedPreferences.edit()
-            .putInt(KEY_HEIGHT, height)
-            .putFloat(KEY_WEIGHT, weight)
-            .putInt(KEY_AGE, age)
-            .putString(KEY_GENDER, gender)
-            .putString(KEY_BLOOD_TYPE, bloodType)
-            .apply()
-
-        // Simuliere Datenbank-Insert (in echtem Test würde hier mock verwendet)
-        val healthData = UserFitnessProfile(
-            firstName = getFirstName(),
-            lastName = getLastName(),
-            age = age,
-            weight = weight.toDouble(),
-            height = height.toDouble(),
-            bloodType = bloodType
-        )
-    }
-
-    override fun getHeight(): Int {
-        return sharedPreferences.getInt(KEY_HEIGHT, 0)
-    }
-
-    override fun getWeight(): Float {
-        return sharedPreferences.getFloat(KEY_WEIGHT, 0f)
-    }
-
-    override fun getAge(): Int {
-        return sharedPreferences.getInt(KEY_AGE, 0)
-    }
-
-    override fun getGender(): String {
-        return sharedPreferences.getString(KEY_GENDER, "") ?: ""
-    }
-
-    override fun getBloodType(): String {
-        return sharedPreferences.getString(KEY_BLOOD_TYPE, "") ?: ""
-    }
-
-    // Goals
-    override fun setStepGoals(dailyGoal: Int, weeklyGoal: Int, monthlyGoal: Int) {
-        sharedPreferences.edit()
-            .putInt(KEY_DAILY_GOAL, dailyGoal)
-            .putInt(KEY_WEEKLY_GOAL, weeklyGoal)
-            .putInt(KEY_MONTHLY_GOAL, monthlyGoal)
-            .apply()
-    }
-
-    override fun getDailyStepGoal(): Int {
-        return sharedPreferences.getInt(KEY_DAILY_GOAL, DEFAULT_DAILY_GOAL)
-    }
-
-    override fun getWeeklyStepGoal(): Int {
-        return sharedPreferences.getInt(KEY_WEEKLY_GOAL, DEFAULT_WEEKLY_GOAL)
-    }
-
-    override fun getMonthlyStepGoal(): Int {
-        return sharedPreferences.getInt(KEY_MONTHLY_GOAL, DEFAULT_MONTHLY_GOAL)
-    }
-
-    // Achievements
-    override fun updateUserLevel(level: Int) {
-        sharedPreferences.edit()
-            .putInt(KEY_USER_LEVEL, level)
-            .apply()
-    }
-
-    override fun getUserLevel(): Int {
-        return sharedPreferences.getInt(KEY_USER_LEVEL, 1)
-    }
-
-    override fun updateStreak(streak: Int) {
-        sharedPreferences.edit()
-            .putInt(KEY_CURRENT_STREAK, streak)
-            .apply()
-    }
-
-    override fun getCurrentStreak(): Int {
-        return sharedPreferences.getInt(KEY_CURRENT_STREAK, 0)
-    }
-
-    override fun setLongestStreak(streak: Int) {
-        val currentLongest = getLongestStreak()
-        if (streak > currentLongest) {
-            sharedPreferences.edit()
-                .putInt(KEY_LONGEST_STREAK, streak)
-                .apply()
-        }
-    }
-
-    override fun getLongestStreak(): Int {
-        return sharedPreferences.getInt(KEY_LONGEST_STREAK, 0)
-    }
-
-    // Warnings
-    override fun setWarningsEnabled(enabled: Boolean) {
-        sharedPreferences.edit()
-            .putBoolean(KEY_WARNINGS_ENABLED, enabled)
-            .apply()
-    }
-
-    override fun getWarningsEnabled(): Boolean {
-        return sharedPreferences.getBoolean(KEY_WARNINGS_ENABLED, true)
-    }
-
-    override fun recordDailySteps(steps: Int) {
-        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-        val lastRecordedDay = sharedPreferences.getInt(KEY_LAST_STEP_DATE, -1)
-
-        // Update total steps
-        val totalSteps = sharedPreferences.getInt(KEY_TOTAL_STEPS, 0) + steps
-        sharedPreferences.edit().putInt(KEY_TOTAL_STEPS, totalSteps).apply()
-
-        if (today != lastRecordedDay) {
-            // New day - set daily steps and update date
-            sharedPreferences.edit()
-                .putInt(KEY_DAILY_STEPS, steps)
-                .putInt(KEY_LAST_STEP_DATE, today)
-                .apply()
-
-            // Check previous day's achievement for streak calculation
-            val previousDaySteps = sharedPreferences.getInt(KEY_DAILY_STEPS, 0)
-            val dailyGoal = getDailyStepGoal()
-
-            if (previousDaySteps >= dailyGoal) {
-                val currentStreak = getCurrentStreak()
-                updateStreak(currentStreak + 1)
-
-                if (currentStreak + 1 > getLongestStreak()) {
-                    setLongestStreak(currentStreak + 1)
-                }
-            } else if (lastRecordedDay != -1 && today - lastRecordedDay > 1) {
-                updateStreak(0)
-            }
-        } else {
-            // Same day - add to daily steps
-            val currentDailySteps = sharedPreferences.getInt(KEY_DAILY_STEPS, 0) + steps
-            sharedPreferences.edit().putInt(KEY_DAILY_STEPS, currentDailySteps).apply()
-        }
-    }
-
-    override fun getTotalSteps(): Int {
-        return sharedPreferences.getInt(KEY_TOTAL_STEPS, 0)
-    }
-
-    override fun getDailySteps(): Int {
-        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-        val lastRecordedDay = sharedPreferences.getInt(KEY_LAST_STEP_DATE, -1)
-
-        return if (today == lastRecordedDay) {
-            sharedPreferences.getInt(KEY_DAILY_STEPS, 0)
-        } else {
-            0
-        }
-    }
-
-    override fun isDailyGoalAchieved(): Boolean {
-        return getDailySteps() >= getDailyStepGoal()
-    }
-
-    override fun isWeeklyGoalAchieved(): Boolean {
-        val dayOfWeek = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
-        val weeklyGoal = getWeeklyStepGoal()
-        val totalStepsThisWeek = getTotalSteps()
-
-        return totalStepsThisWeek >= (weeklyGoal * dayOfWeek / 7)
-    }
-
-    override fun isMonthlyGoalAchieved(): Boolean {
-        val dayOfMonth = Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
-        val totalDaysInMonth = Calendar.getInstance().getActualMaximum(Calendar.DAY_OF_MONTH)
-        val monthlyGoal = getMonthlyStepGoal()
-        val totalStepsThisMonth = getTotalSteps()
-
-        return totalStepsThisMonth >= (monthlyGoal * dayOfMonth / totalDaysInMonth)
-    }
-
-    override fun setTotalSteps(steps: Int) {
-        sharedPreferences.edit()
-            .putInt(KEY_TOTAL_STEPS, steps)
-            .apply()
-    }
-
-    override fun setDailySteps(steps: Int) {
-        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-        sharedPreferences.edit()
-            .putInt(KEY_DAILY_STEPS, steps)
-            .putInt(KEY_LAST_STEP_DATE, today)
-            .apply()
-    }
-
-    override fun getWeeklySteps(): Int {
-        return sharedPreferences.getInt(KEY_WEEKLY_STEPS, 0)
-    }
-
-    override fun setWeeklySteps(steps: Int) {
-        sharedPreferences.edit()
-            .putInt(KEY_WEEKLY_STEPS, steps)
-            .apply()
-    }
-
-    override fun getMonthlySteps(): Int {
-        return sharedPreferences.getInt(KEY_MONTHLY_STEPS, 0)
-    }
-
-    override fun setMonthlySteps(steps: Int) {
-        sharedPreferences.edit()
-            .putInt(KEY_MONTHLY_STEPS, steps)
-            .apply()
-    }
-}
 
 @ExperimentalCoroutinesApi
 @RunWith(MockitoJUnitRunner::class)
@@ -704,4 +427,282 @@ class UserSettingsManagerTest {
     private fun anyInt(): Int = org.mockito.ArgumentMatchers.anyInt()
     private fun anyFloat(): Float = org.mockito.ArgumentMatchers.anyFloat()
     private fun anyBoolean(): Boolean = org.mockito.ArgumentMatchers.anyBoolean()
+}
+
+/**
+ * Testable Version des UserSettingsManagers, die Dependency Injection unterstützt
+ */
+class TestableUserSettingsManager(
+    private val context: Context,
+    private val sharedPreferences: SharedPreferences,
+    private val userFitnessProfileDao: UserFitnessProfileDao
+) : IUserSettingsManager {
+
+    companion object {
+        private const val KEY_TOTAL_STEPS = "total_steps"
+        private const val KEY_DAILY_STEPS = "daily_steps"
+        private const val KEY_LAST_STEP_DATE = "last_step_date"
+
+        // User profile keys
+        private const val KEY_FIRST_NAME = "first_name"
+        private const val KEY_LAST_NAME = "last_name"
+
+        // Health details keys
+        private const val KEY_HEIGHT = "height"
+        private const val KEY_WEIGHT = "weight"
+        private const val KEY_AGE = "age"
+        private const val KEY_GENDER = "gender"
+        private const val KEY_BLOOD_TYPE = "blood_type"
+
+        // Goals keys
+        private const val KEY_DAILY_GOAL = "daily_goal"
+        private const val KEY_WEEKLY_GOAL = "weekly_goal"
+        private const val KEY_MONTHLY_GOAL = "monthly_goal"
+
+        // Default goals
+        private const val DEFAULT_DAILY_GOAL = 10000
+        private const val DEFAULT_WEEKLY_GOAL = 70000
+        private const val DEFAULT_MONTHLY_GOAL = 300000
+
+        // Achievements keys
+        private const val KEY_USER_LEVEL = "user_level"
+        private const val KEY_CURRENT_STREAK = "current_streak"
+        private const val KEY_LONGEST_STREAK = "longest_streak"
+
+        // Warnings keys
+        private const val KEY_WARNINGS_ENABLED = "warnings_enabled"
+
+        // Step tracking keys (Duplikate entfernt)
+        private const val KEY_WEEKLY_STEPS = "weekly_steps"
+        private const val KEY_MONTHLY_STEPS = "monthly_steps"
+    }
+
+    // User profile
+    override fun setUserName(firstName: String, lastName: String) {
+        sharedPreferences.edit()
+            .putString(KEY_FIRST_NAME, firstName)
+            .putString(KEY_LAST_NAME, lastName)
+            .apply()
+    }
+
+    override fun getFirstName(): String {
+        return sharedPreferences.getString(KEY_FIRST_NAME, "") ?: ""
+    }
+
+    override fun getLastName(): String {
+        return sharedPreferences.getString(KEY_LAST_NAME, "") ?: ""
+    }
+
+    // Health details
+    override fun setHealthDetails(height: Int, weight: Float, age: Int, gender: String, bloodType: String) {
+        sharedPreferences.edit()
+            .putInt(KEY_HEIGHT, height)
+            .putFloat(KEY_WEIGHT, weight)
+            .putInt(KEY_AGE, age)
+            .putString(KEY_GENDER, gender)
+            .putString(KEY_BLOOD_TYPE, bloodType)
+            .apply()
+
+        // Simuliere Datenbank-Insert (in echtem Test würde hier mock verwendet)
+        val healthData = UserFitnessProfile(
+            firstName = getFirstName(),
+            lastName = getLastName(),
+            age = age,
+            weight = weight.toDouble(),
+            height = height.toDouble(),
+            bloodType = bloodType
+        )
+    }
+
+    override fun getHeight(): Int {
+        return sharedPreferences.getInt(KEY_HEIGHT, 0)
+    }
+
+    override fun getWeight(): Float {
+        return sharedPreferences.getFloat(KEY_WEIGHT, 0f)
+    }
+
+    override fun getAge(): Int {
+        return sharedPreferences.getInt(KEY_AGE, 0)
+    }
+
+    override fun getGender(): String {
+        return sharedPreferences.getString(KEY_GENDER, "") ?: ""
+    }
+
+    override fun getBloodType(): String {
+        return sharedPreferences.getString(KEY_BLOOD_TYPE, "") ?: ""
+    }
+
+    // Goals
+    override fun setStepGoals(dailyGoal: Int, weeklyGoal: Int, monthlyGoal: Int) {
+        sharedPreferences.edit()
+            .putInt(KEY_DAILY_GOAL, dailyGoal)
+            .putInt(KEY_WEEKLY_GOAL, weeklyGoal)
+            .putInt(KEY_MONTHLY_GOAL, monthlyGoal)
+            .apply()
+    }
+
+    override fun getDailyStepGoal(): Int {
+        return sharedPreferences.getInt(KEY_DAILY_GOAL, DEFAULT_DAILY_GOAL)
+    }
+
+    override fun getWeeklyStepGoal(): Int {
+        return sharedPreferences.getInt(KEY_WEEKLY_GOAL, DEFAULT_WEEKLY_GOAL)
+    }
+
+    override fun getMonthlyStepGoal(): Int {
+        return sharedPreferences.getInt(KEY_MONTHLY_GOAL, DEFAULT_MONTHLY_GOAL)
+    }
+
+    // Achievements
+    override fun updateUserLevel(level: Int) {
+        sharedPreferences.edit()
+            .putInt(KEY_USER_LEVEL, level)
+            .apply()
+    }
+
+    override fun getUserLevel(): Int {
+        return sharedPreferences.getInt(KEY_USER_LEVEL, 1)
+    }
+
+    override fun updateStreak(streak: Int) {
+        sharedPreferences.edit()
+            .putInt(KEY_CURRENT_STREAK, streak)
+            .apply()
+    }
+
+    override fun getCurrentStreak(): Int {
+        return sharedPreferences.getInt(KEY_CURRENT_STREAK, 0)
+    }
+
+    override fun setLongestStreak(streak: Int) {
+        val currentLongest = getLongestStreak()
+        if (streak > currentLongest) {
+            sharedPreferences.edit()
+                .putInt(KEY_LONGEST_STREAK, streak)
+                .apply()
+        }
+    }
+
+    override fun getLongestStreak(): Int {
+        return sharedPreferences.getInt(KEY_LONGEST_STREAK, 0)
+    }
+
+    // Warnings
+    override fun setWarningsEnabled(enabled: Boolean) {
+        sharedPreferences.edit()
+            .putBoolean(KEY_WARNINGS_ENABLED, enabled)
+            .apply()
+    }
+
+    override fun getWarningsEnabled(): Boolean {
+        return sharedPreferences.getBoolean(KEY_WARNINGS_ENABLED, true)
+    }
+
+    override fun recordDailySteps(steps: Int) {
+        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        val lastRecordedDay = sharedPreferences.getInt(KEY_LAST_STEP_DATE, -1)
+
+        // Update total steps
+        val totalSteps = sharedPreferences.getInt(KEY_TOTAL_STEPS, 0) + steps
+        sharedPreferences.edit().putInt(KEY_TOTAL_STEPS, totalSteps).apply()
+
+        if (today != lastRecordedDay) {
+            // New day - set daily steps and update date
+            sharedPreferences.edit()
+                .putInt(KEY_DAILY_STEPS, steps)
+                .putInt(KEY_LAST_STEP_DATE, today)
+                .apply()
+
+            // Check previous day's achievement for streak calculation
+            val previousDaySteps = sharedPreferences.getInt(KEY_DAILY_STEPS, 0)
+            val dailyGoal = getDailyStepGoal()
+
+            if (previousDaySteps >= dailyGoal) {
+                val currentStreak = getCurrentStreak()
+                updateStreak(currentStreak + 1)
+
+                if (currentStreak + 1 > getLongestStreak()) {
+                    setLongestStreak(currentStreak + 1)
+                }
+            } else if (lastRecordedDay != -1 && today - lastRecordedDay > 1) {
+                updateStreak(0)
+            }
+        } else {
+            // Same day - add to daily steps
+            val currentDailySteps = sharedPreferences.getInt(KEY_DAILY_STEPS, 0) + steps
+            sharedPreferences.edit().putInt(KEY_DAILY_STEPS, currentDailySteps).apply()
+        }
+    }
+
+    override fun getTotalSteps(): Int {
+        return sharedPreferences.getInt(KEY_TOTAL_STEPS, 0)
+    }
+
+    override fun getDailySteps(): Int {
+        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        val lastRecordedDay = sharedPreferences.getInt(KEY_LAST_STEP_DATE, -1)
+
+        return if (today == lastRecordedDay) {
+            sharedPreferences.getInt(KEY_DAILY_STEPS, 0)
+        } else {
+            0
+        }
+    }
+
+    override fun isDailyGoalAchieved(): Boolean {
+        return getDailySteps() >= getDailyStepGoal()
+    }
+
+    override fun isWeeklyGoalAchieved(): Boolean {
+        val dayOfWeek = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+        val weeklyGoal = getWeeklyStepGoal()
+        val totalStepsThisWeek = getTotalSteps()
+
+        return totalStepsThisWeek >= (weeklyGoal * dayOfWeek / 7)
+    }
+
+    override fun isMonthlyGoalAchieved(): Boolean {
+        val dayOfMonth = Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
+        val totalDaysInMonth = Calendar.getInstance().getActualMaximum(Calendar.DAY_OF_MONTH)
+        val monthlyGoal = getMonthlyStepGoal()
+        val totalStepsThisMonth = getTotalSteps()
+
+        return totalStepsThisMonth >= (monthlyGoal * dayOfMonth / totalDaysInMonth)
+    }
+
+    override fun setTotalSteps(steps: Int) {
+        sharedPreferences.edit()
+            .putInt(KEY_TOTAL_STEPS, steps)
+            .apply()
+    }
+
+    override fun setDailySteps(steps: Int) {
+        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+        sharedPreferences.edit()
+            .putInt(KEY_DAILY_STEPS, steps)
+            .putInt(KEY_LAST_STEP_DATE, today)
+            .apply()
+    }
+
+    override fun getWeeklySteps(): Int {
+        return sharedPreferences.getInt(KEY_WEEKLY_STEPS, 0)
+    }
+
+    override fun setWeeklySteps(steps: Int) {
+        sharedPreferences.edit()
+            .putInt(KEY_WEEKLY_STEPS, steps)
+            .apply()
+    }
+
+    override fun getMonthlySteps(): Int {
+        return sharedPreferences.getInt(KEY_MONTHLY_STEPS, 0)
+    }
+
+    override fun setMonthlySteps(steps: Int) {
+        sharedPreferences.edit()
+            .putInt(KEY_MONTHLY_STEPS, steps)
+            .apply()
+    }
 }

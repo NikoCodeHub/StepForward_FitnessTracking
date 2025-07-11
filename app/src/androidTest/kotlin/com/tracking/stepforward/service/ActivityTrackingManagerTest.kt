@@ -20,67 +20,6 @@ import org.mockito.junit.MockitoJUnitRunner
 import org.junit.Assert.*
 import java.util.*
 
-/**
- * Testable Version des StepManagers, die Dependency Injection unterstützt
- */
-class TestableStepManager(
-    private val context: Context,
-    private val dailyActivityDao: DailyActivityDao
-) {
-
-    private val TAG = "StepManager"
-
-    suspend fun saveSteps(steps: Int, timestamp: Long = System.currentTimeMillis()) {
-        if (steps <= 0) return
-
-        val calories = steps * 0.04f
-        val distance = steps * 0.75f / 1000f
-
-        val dailyActivityRecord = DailyActivityRecord(
-            id = 0,
-            timestamp = System.currentTimeMillis(),
-            steps = steps,
-            calories = calories,
-            distance = distance
-        )
-
-        try {
-            dailyActivityDao.insertStepData(dailyActivityRecord)
-            println("Schritte in DB gespeichert: $steps")
-        } catch (e: Exception) {
-            println("Fehler beim Speichern der Schritte: ${e.message}")
-        }
-    }
-
-    fun getTodayStepData(): LiveData<List<DailyActivityRecord>> {
-        val calendar = Calendar.getInstance()
-
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        val startOfDay = calendar.timeInMillis
-
-        calendar.set(Calendar.HOUR_OF_DAY, 23)
-        calendar.set(Calendar.MINUTE, 59)
-        calendar.set(Calendar.SECOND, 59)
-        val endOfDay = calendar.timeInMillis
-
-        return dailyActivityDao.getStepDataForDay(startOfDay, endOfDay)
-    }
-
-    suspend fun getTotalStepsForPeriod(startTime: Long, endTime: Long): Int {
-        return dailyActivityDao.getTotalStepsForPeriod(startTime, endTime) ?: 0
-    }
-
-    suspend fun getTotalDistanceForPeriod(startTime: Long, endTime: Long): Float {
-        return dailyActivityDao.getTotalDistanceForPeriod(startTime, endTime) ?: 0f
-    }
-
-    suspend fun getTotalCaloriesForPeriod(startTime: Long, endTime: Long): Float {
-        return dailyActivityDao.getTotalCaloriesForPeriod(startTime, endTime) ?: 0f
-    }
-}
 
 @ExperimentalCoroutinesApi
 @RunWith(MockitoJUnitRunner::class)
@@ -241,4 +180,66 @@ class ActivityTrackingManagerTest {
         org.mockito.ArgumentCaptor.forClass(T::class.java)
 
     private fun <T> any(): T = org.mockito.Mockito.any()
+}
+
+/**
+ * Testable Version des StepManagers, die Dependency Injection unterstützt
+ */
+class TestableStepManager(
+    private val context: Context,
+    private val dailyActivityDao: DailyActivityDao
+) {
+
+    private val TAG = "StepManager"
+
+    suspend fun saveSteps(steps: Int, timestamp: Long = System.currentTimeMillis()) {
+        if (steps <= 0) return
+
+        val calories = steps * 0.04f
+        val distance = steps * 0.75f / 1000f
+
+        val dailyActivityRecord = DailyActivityRecord(
+            id = 0,
+            timestamp = System.currentTimeMillis(),
+            steps = steps,
+            calories = calories,
+            distance = distance
+        )
+
+        try {
+            dailyActivityDao.insertStepData(dailyActivityRecord)
+            println("Schritte in DB gespeichert: $steps")
+        } catch (e: Exception) {
+            println("Fehler beim Speichern der Schritte: ${e.message}")
+        }
+    }
+
+    fun getTodayStepData(): LiveData<List<DailyActivityRecord>> {
+        val calendar = Calendar.getInstance()
+
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+        val startOfDay = calendar.timeInMillis
+
+        calendar.set(Calendar.HOUR_OF_DAY, 23)
+        calendar.set(Calendar.MINUTE, 59)
+        calendar.set(Calendar.SECOND, 59)
+        val endOfDay = calendar.timeInMillis
+
+        return dailyActivityDao.getStepDataForDay(startOfDay, endOfDay)
+    }
+
+    suspend fun getTotalStepsForPeriod(startTime: Long, endTime: Long): Int {
+        return dailyActivityDao.getTotalStepsForPeriod(startTime, endTime) ?: 0
+    }
+
+    suspend fun getTotalDistanceForPeriod(startTime: Long, endTime: Long): Float {
+        return dailyActivityDao.getTotalDistanceForPeriod(startTime, endTime) ?: 0f
+    }
+
+    suspend fun getTotalCaloriesForPeriod(startTime: Long, endTime: Long): Float {
+        return dailyActivityDao.getTotalCaloriesForPeriod(startTime, endTime) ?: 0f
+    }
 }

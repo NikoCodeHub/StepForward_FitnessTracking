@@ -4,22 +4,23 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * Entity-Klasse für die Schrittdaten in der Room-Datenbank.
+ * Entity-Klasse für die Speicherung von täglichen Aktivitätsdaten in der Room-Datenbank.
+ * Repräsentiert einen einzelnen Datensatz mit Schritten und den daraus berechneten Werten
+ * für Kalorien und Distanz zu einem bestimmten Zeitpunkt.
+ *
+ * @param id Eindeutige ID des Datensatzes (wird automatisch generiert)
+ * @param timestamp Unix-Zeitstempel der Messung in Millisekunden
+ * @param steps Anzahl der gemessenen Schritte
+ * @param calories Verbrannte Kalorien (berechnet basierend auf Schritten und Benutzerdaten)
+ * @param distance Zurückgelegte Distanz in Kilometern (berechnet aus Schritten und Schrittlänge)
  */
 @Entity(tableName = "step_data")
 data class DailyActivityRecord(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
 
-    // Zeitstempel der Messung (in Millisekunden)
     val timestamp: Long,
-
-    // Anzahl der Schritte
     val steps: Int,
-
-    // Verbrannte Kalorien (berechnet aus Schritten)
     val calories: Float,
-
-    // Zurückgelegte Distanz in Kilometern (berechnet aus Schritten)
     val distance: Float
 )

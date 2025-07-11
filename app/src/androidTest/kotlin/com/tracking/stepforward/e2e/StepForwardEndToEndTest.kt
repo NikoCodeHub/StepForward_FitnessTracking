@@ -101,9 +101,8 @@ class StepForwardEndToEndTest {
 
     @Test
     fun testCompleteUserOnboardingAndFirstDay() = runTest {
-        // ==== SCHRITT 1: Neuer Benutzer - Onboarding ====
 
-        // 1.1: Benutzer registriert sich mit Gesundheitsdaten
+        // Benutzer registriert sich mit Gesundheitsdaten
         val firstName = "TestUser"
         val lastName = "E2E"
         val age = 25
@@ -171,9 +170,9 @@ class StepForwardEndToEndTest {
         // Setup: Benutzer ist bereits onboarded
         setupCompleteUser()
 
-        // ==== SCHRITT 2: Benutzer startet seinen ersten Tag ====
+        // Benutzer startet seinen ersten Tag
 
-        // 2.1: Benutzer startet Step Tracking
+        // Benutzer startet Step Tracking
         val trackingStarted = dailyActivityController.isCountingActive()
         assertNotNull("Step controller should be available", trackingStarted)
 
@@ -212,7 +211,7 @@ class StepForwardEndToEndTest {
         assertNotNull("Today steps should be available", todaySteps)
         val totalTodaySteps = todaySteps!!.sumOf { it.steps }
 
-        println("✅ Step tracking - Total steps today: $totalTodaySteps")
+        println("Step tracking - Total steps today: $totalTodaySteps")
 
         // 2.4: Prüfe Achievement-Freischaltungen
         // Erste Schritte Achievement (sollte mit 2500 Schritten freigeschaltet werden)
@@ -244,7 +243,7 @@ class StepForwardEndToEndTest {
         assertNotNull("Unlocked achievements should be available", unlockedFitnessMilestones)
         assertTrue("Should have unlocked achievements", unlockedFitnessMilestones!!.isNotEmpty())
 
-        println("✅ Achievements unlocked: ${unlockedFitnessMilestones!!.size} achievements")
+        println("Achievements unlocked: ${unlockedFitnessMilestones!!.size} achievements")
 
         // 2.6: Prüfe BMI-Berechnung und Gesundheits-Features
         val bmi = settingsController.calculateBMI()
@@ -253,7 +252,7 @@ class StepForwardEndToEndTest {
         val bmiCategory = settingsController.getBMICategory(bmi)
         assertNotNull("BMI category should be determined", bmiCategory)
 
-        println("✅ Health tracking - BMI: ${"%.1f".format(bmi)} ($bmiCategory)")
+        println("Health tracking - BMI: ${"%.1f".format(bmi)} ($bmiCategory)")
     }
 
     @Test
@@ -310,14 +309,14 @@ class StepForwardEndToEndTest {
         assertTrue("Should have final streak", finalStreak >= 0)
         assertTrue("Should have longest streak", longestStreak > 0)
 
-        println("✅ Weekly progression - Current streak: $finalStreak, Best streak: $longestStreak")
+        println("Weekly progression - Current streak: $finalStreak, Best streak: $longestStreak")
 
         // 3.2: Prüfe wöchentliche Statistiken
         val weeklyTotal = weeklyPerformance.sum()
         val weeklyGoal = settingsController.getWeeklyStepGoal()
         val weeklyGoalAchieved = weeklyTotal >= weeklyGoal
 
-        println("✅ Weekly stats - Total: $weeklyTotal, Goal: $weeklyGoal, Achieved: $weeklyGoalAchieved")
+        println("Weekly stats - Total: $weeklyTotal, Goal: $weeklyGoal, Achieved: $weeklyGoalAchieved")
 
         // 3.3: Prüfe Level-System
         val userLevel = settingsController.getUserLevel()
@@ -328,7 +327,7 @@ class StepForwardEndToEndTest {
         assertNotNull("Achievement text should be available", achievementText)
         assertTrue("Achievement text should contain level", achievementText.contains("Level"))
 
-        println("✅ Achievement system - $achievementText")
+        println("Achievement system - $achievementText")
     }
 
     @Test

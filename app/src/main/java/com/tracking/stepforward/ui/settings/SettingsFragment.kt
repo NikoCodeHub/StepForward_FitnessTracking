@@ -10,12 +10,18 @@ import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-
-import com.tracking.stepforward.ui.settings.activities.FitnessMilestonesActivity
-import com.tracking.stepforward.ui.settings.activities.FitnessGoalsActivity
-import com.tracking.stepforward.ui.settings.activities.UserProfileActivity
 import com.tracking.stepforward.R
+import com.tracking.stepforward.ui.settings.activities.FitnessGoalsActivity
+import com.tracking.stepforward.ui.settings.activities.FitnessMilestonesActivity
+import com.tracking.stepforward.ui.settings.activities.UserProfileActivity
 
+/**
+ * Fragment für die Anzeige und Bearbeitung der Benutzereinstellungen.
+ *
+ * Zeigt Gesundheitsinformationen (z. B. BMI), tägliche Ziele, Erfolge
+ * und eine Schalteroption zur Warnungsanzeige. Ermöglicht die Navigation
+ * zu Unterseiten zur Bearbeitung von Gesundheitsdetails, Zielen und Erfolgen.
+ */
 class SettingsFragment : Fragment() {
 
     private lateinit var bmiTextView: TextView
@@ -29,6 +35,14 @@ class SettingsFragment : Fragment() {
 
     private lateinit var viewModel: SettingsViewModel
 
+    /**
+     * Erstellt die UI-Struktur des Fragments.
+     *
+     * @param inflater LayoutInflater zum Erzeugen von View-Hierarchien
+     * @param container Optionaler Eltern-Container für das Fragment
+     * @param savedInstanceState Zustand des Fragments bei Wiederherstellung
+     * @return Die Wurzel-View des Fragments
+     */
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -36,7 +50,7 @@ class SettingsFragment : Fragment() {
     ): View? {
         val root = inflater.inflate(R.layout.fragment_settings, container, false)
 
-        // Initialize UI elements
+        // Initialisiert UI-Elemente
         bmiTextView = root.findViewById(R.id.bmi_value)
         dailyGoalTextView = root.findViewById(R.id.daily_goal_value)
         achievementsTextView = root.findViewById(R.id.achievements_value)
@@ -49,49 +63,52 @@ class SettingsFragment : Fragment() {
         return root
     }
 
+    /**
+     * Wird nach dem Erstellen der View aufgerufen.
+     * Initialisiert ViewModel, Beobachtungen und Klick-Listener.
+     */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // Initialize ViewModel
         viewModel = ViewModelProvider(this).get(SettingsViewModel::class.java)
 
-        // Observe LiveData from ViewModel
         observeViewModel()
-
-        // Setup click listeners
         setupClickListeners()
     }
 
+    /**
+     * Lädt die aktuellen Einstellungen bei Sichtbarkeit des Fragments.
+     */
     override fun onResume() {
         super.onResume()
-        // Load data when fragment becomes visible
         viewModel.loadSettingsData()
     }
 
+    /**
+     * Beobachtet Änderungen in den ViewModel-Daten und aktualisiert die UI entsprechend.
+     */
     private fun observeViewModel() {
-        // Observe BMI changes
         viewModel.bmi.observe(viewLifecycleOwner) { bmi ->
             bmiTextView.text = String.format("BMI: %.1f", bmi)
         }
 
-        // Observe daily goal changes
         viewModel.dailyGoal.observe(viewLifecycleOwner) { dailyGoal ->
             dailyGoalTextView.text = String.format("Daily: %,d steps", dailyGoal)
         }
 
-        // Observe achievements data changes
         viewModel.achievementsText.observe(viewLifecycleOwner) { achievementsText ->
             achievementsTextView.text = achievementsText
         }
 
-        // Observe warnings enabled setting
         viewModel.warningsEnabled.observe(viewLifecycleOwner) { enabled ->
             warningsSwitch.isChecked = enabled
         }
     }
 
+    /**
+     * Setzt Klick-Listener für Buttons und den Warnungs-Schalter.
+     */
     private fun setupClickListeners() {
-        // Set click listeners for buttons
         editHealthButton.setOnClickListener {
             val intent = Intent(requireContext(), UserProfileActivity::class.java)
             startActivity(intent)
@@ -107,7 +124,6 @@ class SettingsFragment : Fragment() {
             startActivity(intent)
         }
 
-        // Set listener for the warnings switch
         warningsSwitch.setOnCheckedChangeListener { _, isChecked ->
             viewModel.setWarningsEnabled(isChecked)
         }

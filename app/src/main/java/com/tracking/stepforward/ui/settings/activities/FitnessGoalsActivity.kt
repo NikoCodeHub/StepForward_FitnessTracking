@@ -11,6 +11,18 @@ import com.tracking.stepforward.R
 import com.tracking.stepforward.controller.IUserPreferenceController
 import com.tracking.stepforward.controller.UserPreferenceController
 
+/**
+ * Activity für die Konfiguration von Fitness-Zielen mit interaktiven SeekBar-Kontrollen.
+ * Ermöglicht Benutzern die Anpassung ihrer täglichen, wöchentlichen und monatlichen Schrittziele
+ * mit automatischer Validierung und intelligenter Auto-Update-Funktionalität.
+ *
+ * Features:
+ * - Drei gekoppelte SeekBars für verschiedene Zeiträume
+ * - Automatische Berechnung von Wochen-/Monatszielen basierend auf Tagesziel
+ * - Bereichsvalidierung (3.000-20.000 täglich, 21.000-140.000 wöchentlich, 90.000-600.000 monatlich)
+ * - Live-Update der angezeigten Werte mit Tausender-Formatierung
+ * - Controller-basierte Validierung und Persistierung
+ */
 class FitnessGoalsActivity : AppCompatActivity() {
 
     private lateinit var settingsController: IUserPreferenceController
@@ -25,6 +37,12 @@ class FitnessGoalsActivity : AppCompatActivity() {
 
     private lateinit var saveButton: Button
 
+    /**
+     * Initialisiert Activity mit UI-Setup, Controller-Konfiguration und Event-Listenern.
+     * Lädt gespeicherte Zielwerte und konfiguriert SeekBar-Bereiche und Listener.
+     *
+     * @param savedInstanceState Gespeicherter Activity-Zustand oder null
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -34,10 +52,10 @@ class FitnessGoalsActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_goals)
 
-        // Verwende Interface für lose Kopplung
+        // Interface-basierte Controller-Initialisierung für lose Kopplung
         settingsController = UserPreferenceController(this)
 
-        // Initialize UI components
+        // UI-Komponenten initialisieren
         dailyGoalSeekBar = findViewById(R.id.seekbar_daily_goal)
         weeklyGoalSeekBar = findViewById(R.id.seekbar_weekly_goal)
         monthlyGoalSeekBar = findViewById(R.id.seekbar_monthly_goal)
@@ -57,15 +75,19 @@ class FitnessGoalsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Konfiguriert SeekBar-Bereiche und Auto-Update-Listener für intelligente Ziel-Kopplung.
+     * Implementiert automatische Berechnung von Wochen-/Monatszielen basierend auf Tagesziel-Änderungen.
+     */
     private fun setupSeekBars() {
-        // Configure daily goal seekbar (3,000 to 20,000 steps)
+        // Tägliches Ziel: 3.000-20.000 Schritte mit Auto-Update-Funktionalität
         dailyGoalSeekBar.max = 17000
         dailyGoalSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                val value = progress + 3000 // Minimum 3,000 steps
+                val value = progress + 3000 // Minimum-Offset für Bereichsanpassung
                 dailyGoalValueText.text = String.format("%,d steps", value)
 
-                // Auto-update weekly and monthly goals based on daily
+                // Intelligente Auto-Berechnung abhängiger Ziele
                 val weeklyValue = value * 7
                 val monthlyValue = value * 30
 
@@ -79,22 +101,22 @@ class FitnessGoalsActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
         })
 
-        // Configure weekly goal seekbar (21,000 to 140,000 steps)
+        // Wöchentliches Ziel: 21.000-140.000 Schritte
         weeklyGoalSeekBar.max = 119000
         weeklyGoalSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                val value = progress + 21000 // Minimum 21,000 steps
+                val value = progress + 21000 // Minimum-Offset für Bereichsanpassung
                 weeklyGoalValueText.text = String.format("%,d steps", value)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar) {}
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
         })
 
-        // Configure monthly goal seekbar (90,000 to 600,000 steps)
+        // Monatliches Ziel: 90.000-600.000 Schritte
         monthlyGoalSeekBar.max = 510000
         monthlyGoalSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                val value = progress + 90000 // Minimum 90,000 steps
+                val value = progress + 90000 // Minimum-Offset für Bereichsanpassung
                 monthlyGoalValueText.text = String.format("%,d steps", value)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar) {}
@@ -102,33 +124,46 @@ class FitnessGoalsActivity : AppCompatActivity() {
         })
     }
 
+    /**
+     * Lädt gespeicherte Zielwerte aus Controller und initialisiert UI-Zustand.
+     * Berechnet entsprechende SeekBar-Positionen unter Berücksichtigung der Minimum-Offsets.
+     */
     private fun loadSavedGoals() {
         val dailyGoal = settingsController.getDailyStepGoal()
         val weeklyGoal = settingsController.getWeeklyStepGoal()
         val monthlyGoal = settingsController.getMonthlyStepGoal()
 
-        // Set seekbar positions and text values
+        // SeekBar-Positionen mit Offset-Korrektur setzen
         dailyGoalSeekBar.progress = (dailyGoal - 3000).coerceAtLeast(0)
         weeklyGoalSeekBar.progress = (weeklyGoal - 21000).coerceAtLeast(0)
         monthlyGoalSeekBar.progress = (monthlyGoal - 90000).coerceAtLeast(0)
 
+        // UI-Texte mit formatierter Darstellung aktualisieren
         dailyGoalValueText.text = String.format("%,d steps", dailyGoal)
         weeklyGoalValueText.text = String.format("%,d steps", weeklyGoal)
         monthlyGoalValueText.text = String.format("%,d steps", monthlyGoal)
     }
 
+    /**
+     * Konfiguriert Event-Listener für Save-Button.
+     */
     private fun setupListeners() {
         saveButton.setOnClickListener {
             saveGoals()
         }
     }
 
+    /**
+     * Speichert konfigurierte Ziele mit Controller-basierter Validierung.
+     * Berechnet finale Werte aus SeekBar-Positionen und führt Plausibilitätsprüfung durch.
+     * Zeigt entsprechende Success-/Error-Nachrichten und schließt Activity bei Erfolg.
+     */
     private fun saveGoals() {
         val dailyGoal = dailyGoalSeekBar.progress + 3000
         val weeklyGoal = weeklyGoalSeekBar.progress + 21000
         val monthlyGoal = monthlyGoalSeekBar.progress + 90000
 
-        // Validierung über den Controller
+        // Controller-basierte Validierung mit Benutzer-Feedback
         if (settingsController.validateStepGoals(dailyGoal, weeklyGoal, monthlyGoal)) {
             settingsController.setStepGoals(dailyGoal, weeklyGoal, monthlyGoal)
             Toast.makeText(this, "Goals saved successfully!", Toast.LENGTH_SHORT).show()

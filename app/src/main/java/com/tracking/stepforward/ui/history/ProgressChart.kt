@@ -9,8 +9,20 @@ import com.tracking.stepforward.controller.IUserPreferenceController
 import kotlin.math.min
 
 /**
- * Moderne Custom View zur Darstellung von Schritt-Histogrammen mit Goal-Integration.
- * Features: Goal-basierte Skalierung, grüne Häkchen bei Zielerreichung, dynamische Targets
+ * Custom View für animierte Schritt-Histogramme mit intelligenter Ziel-Integration.
+ * Bietet dynamische Skalierung, visuelle Ziel-Indikatoren, Erfolgs-Markierungen und
+ * Chart-Typ-spezifische Darstellung für verschiedene Zeiträume.
+ *
+ * Features:
+ * - Animierte Balken mit Gradient-Effekten
+ * - Grüne Häkchen bei Zielerreichung
+ * - Gestrichelte Goal-Linie zur Orientierung
+ * - Adaptive Skalierung basierend auf Daten und Zielen
+ * - Schatten und moderne UI-Ästhetik
+ *
+ * @param context Android-Kontext
+ * @param attrs XML-Attribut-Set oder null
+ * @param defStyleAttr Standard-Style-Attribut
  */
 class ProgressChart @JvmOverloads constructor(
     context: Context,
@@ -18,11 +30,11 @@ class ProgressChart @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    // Paint-Objekte für verschiedene Elemente
+    // Paint-Objekte für UI-Elemente
     private val backgroundBarPaint = Paint().apply {
         isAntiAlias = true
         style = Paint.Style.FILL
-        color = Color.parseColor("#2A2A2A") // Dunklere Hintergrundbalken für besseren Kontrast
+        color = Color.parseColor("#2A2A2A")
     }
 
     private val filledBarPaint = Paint().apply {
@@ -33,10 +45,9 @@ class ProgressChart @JvmOverloads constructor(
     private val shadowPaint = Paint().apply {
         isAntiAlias = true
         style = Paint.Style.FILL
-        color = Color.parseColor("#15000000") // Leichter Schatten
+        color = Color.parseColor("#15000000")
     }
 
-    // Paint für grüne Häkchen
     private val checkmarkPaint = Paint().apply {
         isAntiAlias = true
         style = Paint.Style.STROKE
@@ -46,7 +57,6 @@ class ProgressChart @JvmOverloads constructor(
         strokeJoin = Paint.Join.ROUND
     }
 
-    // Paint für Goal-Linie
     private val goalLinePaint = Paint().apply {
         isAntiAlias = true
         style = Paint.Style.STROKE
@@ -55,7 +65,6 @@ class ProgressChart @JvmOverloads constructor(
         pathEffect = DashPathEffect(floatArrayOf(12f, 6f), 0f)
     }
 
-    // Rechtecke für Balken und Schatten
     private val barRect = RectF()
     private val shadowRect = RectF()
 
@@ -65,7 +74,6 @@ class ProgressChart @JvmOverloads constructor(
     private var animator: ValueAnimator? = null
     private var chartType: ChartType = ChartType.DAY
 
-    // Settings Controller für Goal-Zugriff
     private var settingsController: IUserPreferenceController? = null
 
     // Design-Parameter
@@ -74,13 +82,13 @@ class ProgressChart @JvmOverloads constructor(
     private val shadowOffset = 6f
     private val checkmarkSize = 16f
 
-    // Goals
+    // Zielwerte für verschiedene Zeiträume
     private var currentDailyGoal = 10000
     private var currentWeeklyGoal = 70000
     private var currentMonthlyGoal = 300000
     private var currentYearlyGoal = currentDailyGoal * 365
 
-    // Gradients
+    // Farbverläufe für Erfolgsstatus
     private val orangeColors = intArrayOf(
         Color.parseColor("#FF6B35"),
         Color.parseColor("#E55722")
@@ -90,16 +98,31 @@ class ProgressChart @JvmOverloads constructor(
         Color.parseColor("#2E7D32")
     )
 
+    /**
+     * Enum für verschiedene Chart-Typen mit entsprechender Balkenanzahl.
+     *
+     * @param barCount Anzahl der Balken für den jeweiligen Chart-Typ
+     */
     enum class ChartType(val barCount: Int) {
-        DAY(24), WEEK(7), MONTH(31), YEAR(12)
+        DAY(24),    // 24 Stunden
+        WEEK(7),    // 7 Tage
+        MONTH(31),  // 31 Tage (max)
+        YEAR(12)    // 12 Monate
     }
 
-    /** Setzt den Settings Controller für Goal-Zugriff */
+    /**
+     * Setzt den Settings Controller für dynamischen Zugriff auf Benutzerziele.
+     *
+     * @param controller IUserPreferenceController für Goal-Abfragen
+     */
     fun setSettingsController(controller: IUserPreferenceController) {
         settingsController = controller
         updateGoalsFromSettings()
     }
 
+    /**
+     * Aktualisiert Zielwerte aus den Benutzereinstellungen.
+     */
     private fun updateGoalsFromSettings() {
         settingsController?.let {
             currentDailyGoal = it.getDailyStepGoal()
@@ -109,7 +132,13 @@ class ProgressChart @JvmOverloads constructor(
         }
     }
 
-    /** Aktualisiert Goals von außen */
+    /**
+     * Aktualisiert Zielwerte manuell von außen.
+     *
+     * @param dailyGoal Tägliches Schrittziel
+     * @param weeklyGoal Wöchentliches Schrittziel
+     * @param monthlyGoal Monatliches Schrittziel
+     */
     fun updateGoals(dailyGoal: Int, weeklyGoal: Int, monthlyGoal: Int) {
         currentDailyGoal = dailyGoal
         currentWeeklyGoal = weeklyGoal
@@ -118,14 +147,23 @@ class ProgressChart @JvmOverloads constructor(
         invalidate()
     }
 
-    /** Setzt den Chart-Typ und passt Goals/Daten an */
+    /**
+     * Setzt den Chart-Typ und passt Ziele entsprechend an.
+     *
+     * @param type ChartType für die Darstellung (DAY, WEEK, MONTH, YEAR)
+     */
     fun setChartType(type: ChartType) {
         chartType = type
         updateGoalsFromSettings()
         if (chartData.isNotEmpty()) setChartData(chartData)
     }
 
-    /** Setzt Chart-Daten mit Animation */
+    /**
+     * Setzt neue Chart-Daten und startet Animations-Sequenz.
+     * Passt Daten-Array an Chart-Typ an und initialisiert Animation.
+     *
+     * @param data IntArray mit Schrittdaten entsprechend dem Chart-Typ
+     */
     fun setChartData(data: IntArray) {
         chartData = IntArray(chartType.barCount)
         for (i in 0 until min(data.size, chartType.barCount)) chartData[i] = data[i]
@@ -142,12 +180,24 @@ class ProgressChart @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Berechnet das aktuelle Ziel basierend auf Chart-Typ.
+     * Teilt Tagesziel für Stunden-Charts oder verwendet entsprechende Periode.
+     *
+     * @return Zielwert für eine Einheit des aktuellen Chart-Typs
+     */
     private fun getCurrentGoalForType(): Int = when (chartType) {
-        ChartType.DAY -> currentDailyGoal / 24
-        ChartType.WEEK, ChartType.MONTH -> currentDailyGoal
-        ChartType.YEAR -> currentMonthlyGoal
+        ChartType.DAY -> currentDailyGoal / 24      // Schritte pro Stunde
+        ChartType.WEEK, ChartType.MONTH -> currentDailyGoal  // Schritte pro Tag
+        ChartType.YEAR -> currentMonthlyGoal        // Schritte pro Monat
     }
 
+    /**
+     * Berechnet die Basis-Skalierung für optimale Chart-Darstellung.
+     * Berücksichtigt sowohl Zielwerte als auch tatsächliche Maximalwerte.
+     *
+     * @return Skalierungs-Zielwert für Chart-Höhenberechnung
+     */
     private fun getBaseTarget(): Int {
         val goal = getCurrentGoalForType()
         val maxVal = chartData.maxOrNull() ?: 0
@@ -158,7 +208,13 @@ class ProgressChart @JvmOverloads constructor(
         }
     }
 
-    override fun onDraw(canvas: Canvas) {
+    /**
+     * Haupt-Zeichenmethode für Chart-Rendering.
+     * Zeichnet Goal-Linie, Hintergrund-Balken, gefüllte Balken und Erfolgs-Markierungen.
+     *
+     * @param canvas Canvas für das Zeichnen
+     */
+    public override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val count = chartType.barCount
         val pad = 20f
@@ -189,6 +245,14 @@ class ProgressChart @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Zeichnet gestrichelte Goal-Linie zur visuellen Ziel-Orientierung.
+     *
+     * @param canvas Canvas für das Zeichnen
+     * @param padding Padding-Wert
+     * @param availW Verfügbare Breite
+     * @param availH Verfügbare Höhe
+     */
     private fun drawGoalLine(canvas: Canvas, padding: Float, availW: Float, availH: Float) {
         val goal = getCurrentGoalForType()
         val target = getBaseTarget()
@@ -199,6 +263,13 @@ class ProgressChart @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Zeichnet grünes Häkchen bei Zielerreichung.
+     *
+     * @param canvas Canvas für das Zeichnen
+     * @param cx X-Koordinate des Zentrums
+     * @param cy Y-Koordinate des Zentrums
+     */
     private fun drawCheckmark(canvas: Canvas, cx: Float, cy: Float) {
         val path = Path().apply {
             moveTo(cx - checkmarkSize/2, cy)
@@ -208,16 +279,47 @@ class ProgressChart @JvmOverloads constructor(
         canvas.drawPath(path, checkmarkPaint)
     }
 
+    /**
+     * Zeichnet Schatten-Effekt für Balken.
+     *
+     * @param canvas Canvas für das Zeichnen
+     * @param l Linke Kante
+     * @param t Obere Kante
+     * @param r Rechte Kante
+     * @param b Untere Kante
+     */
     private fun drawBarShadow(canvas: Canvas, l: Float, t: Float, r: Float, b: Float) {
         shadowRect.set(l + shadowOffset, t + shadowOffset, r + shadowOffset, b + shadowOffset)
         canvas.drawRoundRect(shadowRect, cornerRadius, cornerRadius, shadowPaint)
     }
 
+    /**
+     * Zeichnet Hintergrund-Balken als Basis für gefüllte Balken.
+     *
+     * @param canvas Canvas für das Zeichnen
+     * @param l Linke Kante
+     * @param t Obere Kante
+     * @param r Rechte Kante
+     * @param b Untere Kante
+     */
     private fun drawBackgroundBar(canvas: Canvas, l: Float, t: Float, r: Float, b: Float) {
         barRect.set(l, t, r, b)
         canvas.drawRoundRect(barRect, cornerRadius, cornerRadius, backgroundBarPaint)
     }
 
+    /**
+     * Zeichnet gefüllten Balken mit Gradient und Animation.
+     * Verwendet verschiedene Farben für erreichte vs. nicht erreichte Ziele.
+     *
+     * @param canvas Canvas für das Zeichnen
+     * @param l Linke Kante
+     * @param t Obere Kante
+     * @param r Rechte Kante
+     * @param b Untere Kante
+     * @param value Datenwert für den Balken
+     * @param prog Animations-Fortschritt (0.0-1.0)
+     * @param reached Ob das Ziel erreicht wurde
+     */
     private fun drawFilledBar(
         canvas: Canvas, l: Float, t: Float, r: Float, b: Float,
         value: Int, prog: Float, reached: Boolean
@@ -236,6 +338,7 @@ class ProgressChart @JvmOverloads constructor(
             filledBarPaint.shader = grad
             canvas.drawRoundRect(barRect, cornerRadius, cornerRadius, filledBarPaint)
 
+            // Highlight-Effekt am oberen Rand
             if (filledH > 6f) {
                 Paint().apply {
                     isAntiAlias = true
@@ -248,7 +351,11 @@ class ProgressChart @JvmOverloads constructor(
         }
     }
 
-    override fun onDetachedFromWindow() {
+    /**
+     * Cleanup-Methode beim Entfernen der View aus dem Window.
+     * Stoppt laufende Animationen zur Ressourcen-Freigabe.
+     */
+    public override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         animator?.cancel()
     }

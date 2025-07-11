@@ -12,13 +12,20 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 
+/**
+ * ViewModel für historische Schrittdaten-Verwaltung und Chart-Datenaufbereitung.
+ * Lädt und aggregiert Schrittdaten für verschiedene Zeiträume (Tag, Woche, Monat, Jahr, Gesamt)
+ * und bereitet diese für UI-Darstellung und Chart-Visualisierung auf.
+ *
+ * @param application Application-Kontext für ActivityTrackingManager-Initialisierung
+ */
 class HistoryViewModel(application: Application) : AndroidViewModel(application) {
 
     private val activityTrackingManager = ActivityTrackingManager(application.applicationContext)
 
     private val TAG = "HistoryViewModel"
 
-    // LiveData für UI-Updates
+    // LiveData für formatierte Schrittanzahl-Strings
     private val _todaySteps = MutableLiveData<String>()
     val todaySteps: LiveData<String> = _todaySteps
 
@@ -31,7 +38,6 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
     private val _weekDailyData = MutableLiveData<IntArray>()
     val weekDailyData: LiveData<IntArray> = _weekDailyData
 
-    // Neue LiveData für Monat
     private val _monthSteps = MutableLiveData<String>()
     val monthSteps: LiveData<String> = _monthSteps
 
@@ -54,29 +60,22 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
     val errorMessage: LiveData<String> = _errorMessage
 
     /**
-     * Lädt alle Verlaufsdaten
+     * Lädt alle Verlaufsdaten für sämtliche Zeiträume.
+     * Startet parallele Datenladung für Tag, Woche, Monat, Jahr und Gesamtzeit.
      */
     fun loadHistoryData() {
         Log.d(TAG, "Lade Verlaufsdaten...")
 
-        // Schrittdaten für heute aus der Datenbank laden
         loadTodayData()
-
-        // Schrittdaten für die aktuelle Woche laden
         loadWeekData()
-
-        // Schrittdaten für den aktuellen Monat laden
         loadMonthData()
-
-        // Schrittdaten für das aktuelle Jahr laden
         loadYearData()
-
-        // Gesamtschritte (alle Zeit) laden
         loadAllTimeData()
     }
 
     /**
-     * Lädt die Tagesdaten
+     * Lädt heutige Schrittdaten und bereitet stündliche Chart-Daten auf.
+     * Verwendet LiveData-Observer für automatische UI-Updates bei Datenänderungen.
      */
     private fun loadTodayData() {
         activityTrackingManager.getTodayStepData().observeForever { stepDataList ->
@@ -84,20 +83,20 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
             _todaySteps.value = formatLargeNumber(todaySteps)
             Log.d(TAG, "Heute Schritte: $todaySteps")
 
-            // Stundendaten für das Tagesdiagramm vorbereiten
             _todayHourlyData.value = getHourlyStepData(stepDataList)
         }
     }
 
     /**
-     * Lädt die Wochendaten
+     * Lädt wöchentliche Schrittdaten basierend auf Kalenderwochen-Berechnung.
+     * Berechnet Wochenstart (Montag) und Wochenende (Sonntag) für präzise Zeitraum-Abfragen.
      */
     private fun loadWeekData() {
         viewModelScope.launch {
             try {
                 val calendar = Calendar.getInstance()
 
-                // Startzeit für Montag dieser Woche berechnen
+                // Wochenstart (Montag) berechnen
                 calendar.set(Calendar.DAY_OF_WEEK, calendar.firstDayOfWeek)
                 calendar.set(Calendar.HOUR_OF_DAY, 0)
                 calendar.set(Calendar.MINUTE, 0)
@@ -105,19 +104,17 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 calendar.set(Calendar.MILLISECOND, 0)
                 val startOfWeek = calendar.timeInMillis
 
-                // Endzeit für Sonntag dieser Woche berechnen
+                // Wochenende (Sonntag) berechnen
                 calendar.add(Calendar.DAY_OF_WEEK, 6)
                 calendar.set(Calendar.HOUR_OF_DAY, 23)
                 calendar.set(Calendar.MINUTE, 59)
                 calendar.set(Calendar.SECOND, 59)
                 val endOfWeek = calendar.timeInMillis
 
-                // Schritte für diese Woche abfragen
                 val weekSteps = activityTrackingManager.getTotalStepsForPeriod(startOfWeek, endOfWeek)
                 _weekSteps.postValue(formatLargeNumber(weekSteps))
                 Log.d(TAG, "Woche Schritte: $weekSteps")
 
-                // Tägliche Daten für das Wochendiagramm sammeln
                 val dailyData = getDailyStepDataForWeek(startOfWeek)
                 _weekDailyData.postValue(dailyData)
             } catch (e: Exception) {
@@ -128,14 +125,15 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /**
-     * Lädt die Monatsdaten
+     * Lädt monatliche Schrittdaten für den aktuellen Kalendermonat.
+     * Berücksichtigt variable Monatslängen durch dynamische Berechnung des letzten Tages.
      */
     private fun loadMonthData() {
         viewModelScope.launch {
             try {
                 val calendar = Calendar.getInstance()
 
-                // Startzeit für 1. Tag dieses Monats berechnen
+                // Monatsstart (1. Tag) berechnen
                 calendar.set(Calendar.DAY_OF_MONTH, 1)
                 calendar.set(Calendar.HOUR_OF_DAY, 0)
                 calendar.set(Calendar.MINUTE, 0)
@@ -143,7 +141,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 calendar.set(Calendar.MILLISECOND, 0)
                 val startOfMonth = calendar.timeInMillis
 
-                // Endzeit für letzten Tag dieses Monats berechnen
+                // Monatsende (letzter Tag) berechnen
                 val lastDay = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
                 calendar.set(Calendar.DAY_OF_MONTH, lastDay)
                 calendar.set(Calendar.HOUR_OF_DAY, 23)
@@ -151,12 +149,10 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 calendar.set(Calendar.SECOND, 59)
                 val endOfMonth = calendar.timeInMillis
 
-                // Schritte für diesen Monat abfragen
                 val monthSteps = activityTrackingManager.getTotalStepsForPeriod(startOfMonth, endOfMonth)
                 _monthSteps.postValue(formatLargeNumber(monthSteps))
                 Log.d(TAG, "Monat Schritte: $monthSteps")
 
-                // Tägliche Daten für das Monatsdiagramm sammeln
                 val dailyData = getDailyStepDataForMonth(startOfMonth, lastDay)
                 _monthDailyData.postValue(dailyData)
             } catch (e: Exception) {
@@ -167,14 +163,15 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /**
-     * Lädt die Jahresdaten
+     * Lädt jährliche Schrittdaten für das aktuelle Kalenderjahr.
+     * Berechnet Jahresstart (1. Januar) und Jahresende (31. Dezember) für Volljahresdaten.
      */
     private fun loadYearData() {
         viewModelScope.launch {
             try {
                 val calendar = Calendar.getInstance()
 
-                // Startzeit für 1. Januar dieses Jahres berechnen
+                // Jahresstart (1. Januar) berechnen
                 calendar.set(Calendar.DAY_OF_YEAR, 1)
                 calendar.set(Calendar.HOUR_OF_DAY, 0)
                 calendar.set(Calendar.MINUTE, 0)
@@ -182,7 +179,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 calendar.set(Calendar.MILLISECOND, 0)
                 val startOfYear = calendar.timeInMillis
 
-                // Endzeit für 31. Dezember dieses Jahres berechnen
+                // Jahresende (31. Dezember) berechnen
                 calendar.set(Calendar.MONTH, Calendar.DECEMBER)
                 calendar.set(Calendar.DAY_OF_MONTH, 31)
                 calendar.set(Calendar.HOUR_OF_DAY, 23)
@@ -190,12 +187,10 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 calendar.set(Calendar.SECOND, 59)
                 val endOfYear = calendar.timeInMillis
 
-                // Schritte für dieses Jahr abfragen
                 val yearSteps = activityTrackingManager.getTotalStepsForPeriod(startOfYear, endOfYear)
                 _yearSteps.postValue(formatLargeNumber(yearSteps))
                 Log.d(TAG, "Jahr Schritte: $yearSteps")
 
-                // Monatliche Daten für das Jahresdiagramm sammeln
                 val monthlyData = getMonthlyStepData(startOfYear)
                 _yearMonthlyData.postValue(monthlyData)
             } catch (e: Exception) {
@@ -206,21 +201,19 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /**
-     * Lädt die Gesamtdaten
+     * Lädt Gesamtschrittdaten über alle verfügbaren Zeiträume.
+     * Verwendet Unix-Epoch (1970) als Startpunkt für vollständige Datenerfassung.
      */
     private fun loadAllTimeData() {
         viewModelScope.launch {
             try {
-                // Für alle Zeit nehmen wir einen sehr alten Startzeitpunkt
-                val startTime = 0L // 1970-01-01
+                val startTime = 0L // Unix-Epoch (1970-01-01)
                 val endTime = System.currentTimeMillis()
 
-                // Gesamtschritte abfragen
                 val allTimeSteps = activityTrackingManager.getTotalStepsForPeriod(startTime, endTime)
                 _allTimeSteps.postValue(formatLargeNumber(allTimeSteps))
                 Log.d(TAG, "Gesamtschritte: $allTimeSteps")
 
-                // Jahresbasierte Daten für die Gesamtzeitanzeige
                 val yearlyData = getYearlyStepData()
                 _allTimeYearlyData.postValue(yearlyData)
             } catch (e: Exception) {
@@ -230,7 +223,13 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // Stundendaten für den aktuellen Tag sammeln
+    /**
+     * Aggregiert Schrittdaten zu stündlichen Werten für Tages-Charts.
+     * Erstellt 24-Element-Array mit Schritten pro Stunde des aktuellen Tages.
+     *
+     * @param dailyActivityRecordList Liste der DailyActivityRecord-Objekte für heute
+     * @return IntArray mit 24 Elementen (Schritte pro Stunde)
+     */
     private fun getHourlyStepData(dailyActivityRecordList: List<DailyActivityRecord>): IntArray {
         val hourlySteps = IntArray(24) { 0 }
 
@@ -245,7 +244,13 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         return hourlySteps
     }
 
-    // Tägliche Daten für die aktuelle Woche sammeln
+    /**
+     * Sammelt tägliche Schrittdaten für eine Woche (7 Tage).
+     * Iteriert durch jeden Wochentag und aggregiert Schritte für Chart-Darstellung.
+     *
+     * @param startOfWeek Zeitstempel des Wochenbeginns (Montag)
+     * @return IntArray mit 7 Elementen (Schritte pro Wochentag)
+     */
     private suspend fun getDailyStepDataForWeek(startOfWeek: Long): IntArray {
         val dailySteps = IntArray(7) { 0 }
         val calendar = Calendar.getInstance()
@@ -267,7 +272,14 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         return dailySteps
     }
 
-    // Tägliche Daten für den aktuellen Monat sammeln
+    /**
+     * Sammelt tägliche Schrittdaten für einen Monat (variable Anzahl Tage).
+     * Berücksichtigt unterschiedliche Monatslängen (28-31 Tage).
+     *
+     * @param startOfMonth Zeitstempel des Monatsbeginns
+     * @param daysInMonth Anzahl der Tage im aktuellen Monat
+     * @return IntArray mit daysInMonth Elementen (Schritte pro Tag)
+     */
     private suspend fun getDailyStepDataForMonth(startOfMonth: Long, daysInMonth: Int): IntArray {
         val dailySteps = IntArray(daysInMonth) { 0 }
         val calendar = Calendar.getInstance()
@@ -289,7 +301,13 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         return dailySteps
     }
 
-    // Monatliche Daten für das aktuelle Jahr sammeln
+    /**
+     * Sammelt monatliche Schrittdaten für ein Jahr (12 Monate).
+     * Berechnet Monatsanfang und -ende für jeden Monat des aktuellen Jahres.
+     *
+     * @param startOfYear Zeitstempel des Jahresbeginns
+     * @return IntArray mit 12 Elementen (Schritte pro Monat)
+     */
     private suspend fun getMonthlyStepData(startOfYear: Long): IntArray {
         val monthlySteps = IntArray(12) { 0 }
         val calendar = Calendar.getInstance()
@@ -299,7 +317,6 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
             calendar.set(Calendar.MONTH, month)
             val monthStart = calendar.timeInMillis
 
-            // Letzter Tag des Monats
             val lastDay = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
             calendar.set(Calendar.DAY_OF_MONTH, lastDay)
             calendar.set(Calendar.HOUR_OF_DAY, 23)
@@ -314,7 +331,12 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         return monthlySteps
     }
 
-    // Jährliche Daten für die Gesamtanzeige sammeln (letzte 5 Jahre)
+    /**
+     * Sammelt jährliche Schrittdaten für die letzten 5 Jahre.
+     * Erstellt Langzeit-Trend-Daten für All-Time-Charts.
+     *
+     * @return IntArray mit 5 Elementen (Schritte pro Jahr der letzten 5 Jahre)
+     */
     private suspend fun getYearlyStepData(): IntArray {
         val yearlySteps = IntArray(5) { 0 }
         val calendar = Calendar.getInstance()
@@ -345,7 +367,12 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         return yearlySteps
     }
 
-
+    /**
+     * Formatiert große Zahlen mit Tausender-Trennzeichen für bessere Lesbarkeit.
+     *
+     * @param number Die zu formatierende Zahl
+     * @return Formatierte Zahl als String (z.B. "12,345")
+     */
     private fun formatLargeNumber(number: Int): String {
         return String.format(Locale.getDefault(), "%,d", number)
     }

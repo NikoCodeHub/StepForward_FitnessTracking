@@ -10,7 +10,10 @@ import retrofit2.http.POST
 import java.util.concurrent.TimeUnit
 
 /**
- * Data class representing the step data to be sent to the server
+ * Request-Datenklasse für den Upload von Schritt-Daten zum Server.
+ *
+ * @param name Benutzername für die Zuordnung der Daten
+ * @param steps Anzahl der Schritte
  */
 data class StepUploadRequest(
     val name: String,
@@ -18,7 +21,10 @@ data class StepUploadRequest(
 )
 
 /**
- * Data class representing the server's response
+ * Response-Datenklasse für Server-Antworten auf Schritt-Uploads.
+ *
+ * @param status Status der Server-Operation (z.B. "success", "error")
+ * @param message Beschreibende Nachricht vom Server
  */
 data class StepUploadResponse(
     val status: String,
@@ -26,16 +32,30 @@ data class StepUploadResponse(
 )
 
 /**
- * Retrofit interface for API endpoints
+ * Retrofit-Interface für Step-Tracking API-Endpunkte.
+ * Definiert HTTP-Operationen für die Kommunikation mit dem Step-Tracking Server.
  */
 interface StepApiService {
+
+    /**
+     * Lädt Schritt-Daten zum Server hoch.
+     *
+     * @param stepData StepUploadRequest mit Benutzername und Schrittanzahl
+     * @return Response mit StepUploadResponse oder Fehlerinformationen
+     */
     @POST("/upload")
     suspend fun uploadSteps(@Body stepData: StepUploadRequest): Response<StepUploadResponse>
 
     companion object {
 
-        private const val BASE_URL = "https://b6a5-2003-ea-c719-1b00-a038-618a-c0f4-8a50.ngrok-free.app"
+        private const val BASE_URL = "https://c1bd152ec22f.ngrok-free.app"
 
+        /**
+         * Erstellt eine konfigurierte StepApiService-Instanz.
+         * Konfiguriert HTTP-Client mit Logging, Timeouts und JSON-Konvertierung.
+         *
+         * @return Vollständig konfigurierte StepApiService-Instanz
+         */
         fun create(): StepApiService {
             val logger = HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.BODY

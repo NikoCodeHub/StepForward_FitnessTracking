@@ -8,6 +8,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+/**
+ * Controller zur Verwaltung von Fitness-Meilensteinen und Erfolgen.
+ * Verwaltet das Freischalten, Abrufen und Aktualisieren von Achievements
+ * basierend auf Schrittzahlen, Streaks und Zielerreichungen.
+ *
+ * @param achievementRepository Repository für den Datenzugriff auf Achievements
+ * @param achievementManager Service für die Achievement-Logik und Belohnungen
+ */
 class FitnessMilestoneController(
     private val achievementRepository: IFitnessMilestoneRepository,
     private val achievementManager: IFitnessRewardManager
@@ -16,49 +24,65 @@ class FitnessMilestoneController(
     private val controllerScope = CoroutineScope(Dispatchers.Main)
 
     /**
-     * Ruft alle Achievements ab
+     * Ruft alle Achievements ab.
+     *
+     * @return LiveData mit der Liste aller Achievements
      */
     override fun getAllAchievements(): LiveData<List<FitnessMilestone>> {
         return achievementRepository.getAllAchievements()
     }
 
     /**
-     * Ruft nur freigeschaltete Achievements ab
+     * Ruft nur freigeschaltete Achievements ab.
+     *
+     * @return LiveData mit der Liste der freigeschalteten Achievements
      */
     override fun getUnlockedAchievements(): LiveData<List<FitnessMilestone>> {
         return achievementRepository.getUnlockedAchievements()
     }
 
     /**
-     * Ruft nur gesperrte Achievements ab
+     * Ruft nur gesperrte Achievements ab.
+     *
+     * @return LiveData mit der Liste der noch nicht freigeschalteten Achievements
      */
     override fun getLockedAchievements(): LiveData<List<FitnessMilestone>> {
         return achievementRepository.getLockedAchievements()
     }
 
     /**
-     * Ruft die Anzahl der freigeschalteten Achievements ab
+     * Ruft die Anzahl der freigeschalteten Achievements ab.
+     *
+     * @return LiveData mit der Anzahl der freigeschalteten Achievements
      */
     override fun getUnlockedAchievementCount(): LiveData<Int> {
         return achievementRepository.getUnlockedAchievementCount()
     }
 
     /**
-     * Prüft und schaltet neue Achievements basierend auf Schrittzahl frei
+     * Prüft und schaltet neue Achievements basierend auf der Gesamtschrittzahl frei.
+     *
+     * @param totalSteps Die Gesamtanzahl der Schritte
      */
     override fun checkAndUnlockStepAchievements(totalSteps: Int) {
         achievementManager.checkForNewAchievements(totalSteps)
     }
 
     /**
-     * Prüft und schaltet Streak-basierte Achievements frei
+     * Prüft und schaltet Streak-basierte Achievements frei.
+     *
+     * @param currentStreak Die aktuelle Anzahl aufeinanderfolgender Tage mit erreichtem Ziel
      */
     override fun checkAndUnlockStreakAchievements(currentStreak: Int) {
         achievementManager.checkStreakAchievements(currentStreak)
     }
 
     /**
-     * ✨ NEUE METHODE: Prüft Goal-basierte Achievements mit aktuellen Schrittzahlen
+     * Prüft Goal-basierte Achievements mit aktuellen Schrittzahlen.
+     *
+     * @param dailySteps Die Schritte des aktuellen Tages
+     * @param weeklySteps Die Schritte der aktuellen Woche
+     * @param monthlySteps Die Schritte des aktuellen Monats
      */
     fun checkAndUnlockGoalAchievements(dailySteps: Int, weeklySteps: Int, monthlySteps: Int) {
         if (achievementManager is com.tracking.stepforward.service.FitnessRewardManager) {
@@ -67,8 +91,14 @@ class FitnessMilestoneController(
     }
 
     /**
-     * ✨ ERWEITERTE METHODE: Umfassende Achievement-Prüfung
-     * Diese Methode sollte aufgerufen werden, wenn sich Schritte oder Streaks ändern
+     * Umfassende Achievement-Prüfung für alle Kategorien.
+     * Sollte aufgerufen werden, wenn sich Schritte oder Streaks ändern.
+     *
+     * @param totalSteps Die Gesamtanzahl der Schritte
+     * @param currentStreak Die aktuelle Streak-Anzahl
+     * @param dailySteps Die Schritte des aktuellen Tages
+     * @param weeklySteps Die Schritte der aktuellen Woche
+     * @param monthlySteps Die Schritte des aktuellen Monats
      */
     fun checkAllAchievements(
         totalSteps: Int,
@@ -77,18 +107,15 @@ class FitnessMilestoneController(
         weeklySteps: Int,
         monthlySteps: Int
     ) {
-        // Schritt-basierte Achievements prüfen
         checkAndUnlockStepAchievements(totalSteps)
-
-        // Streak-basierte Achievements prüfen (jetzt mit dynamischen Zielen)
         checkAndUnlockStreakAchievements(currentStreak)
-
-        // Goal-basierte Achievements prüfen
         checkAndUnlockGoalAchievements(dailySteps, weeklySteps, monthlySteps)
     }
 
     /**
-     * Manuelles Freischalten eines Achievements (z.B. für spezielle Events)
+     * Manuelles Freischalten eines Achievements anhand der ID.
+     *
+     * @param achievementId Die ID des freizuschaltenden Achievements
      */
     override fun unlockAchievementManually(achievementId: Int) {
         controllerScope.launch {
@@ -98,7 +125,9 @@ class FitnessMilestoneController(
     }
 
     /**
-     * Manuelles Freischalten eines Achievements nach Titel
+     * Manuelles Freischalten eines Achievements anhand des Titels.
+     *
+     * @param title Der Titel des freizuschaltenden Achievements
      */
     override fun unlockAchievementByTitle(title: String) {
         controllerScope.launch {
@@ -108,7 +137,9 @@ class FitnessMilestoneController(
     }
 
     /**
-     * Hinzufügen eines neuen Achievements zur Datenbank
+     * Hinzufügen eines neuen Achievements zur Datenbank.
+     *
+     * @param fitnessMilestone Das hinzuzufügende Achievement
      */
     override fun addNewAchievement(fitnessMilestone: FitnessMilestone) {
         controllerScope.launch {
@@ -117,7 +148,9 @@ class FitnessMilestoneController(
     }
 
     /**
-     * Hinzufügen mehrerer Achievements zur Datenbank
+     * Hinzufügen mehrerer Achievements zur Datenbank.
+     *
+     * @param fitnessMilestones Die Liste der hinzuzufügenden Achievements
      */
     override fun addMultipleAchievements(fitnessMilestones: List<FitnessMilestone>) {
         controllerScope.launch {
@@ -126,7 +159,9 @@ class FitnessMilestoneController(
     }
 
     /**
-     * Update eines bestehenden Achievements
+     * Aktualisierung eines bestehenden Achievements.
+     *
+     * @param fitnessMilestone Das zu aktualisierende Achievement
      */
     override fun updateAchievement(fitnessMilestone: FitnessMilestone) {
         controllerScope.launch {
@@ -135,27 +170,33 @@ class FitnessMilestoneController(
     }
 
     /**
-     * Synchrone Abfrage eines Achievements nach Titel (für interne Verwendung)
+     * Synchrone Abfrage eines Achievements anhand des Titels.
+     *
+     * @param title Der Titel des gesuchten Achievements
+     * @return Das Achievement oder null falls nicht gefunden
      */
     override suspend fun getAchievementByTitle(title: String): FitnessMilestone? {
         return achievementRepository.getAchievementByTitle(title)
     }
 
     /**
-     * Synchrone Abfrage aller Achievements (für interne Verwendung)
+     * Synchrone Abfrage aller Achievements.
+     *
+     * @return Liste aller Achievements
      */
     override suspend fun getAllAchievementsSync(): List<FitnessMilestone> {
         return achievementRepository.getAllAchievementsSync()
     }
 
-    // ✅ NEUE SYNCHRONE METHODEN FÜR TESTS ✅
+    // Test-Methoden für synchrone Operationen
 
     /**
-     * 🧪 TEST-METHODE: Synchrone Version für Step-Achievements
-     * Wartet auf Completion der Operation
+     * Synchrone Version für Step-Achievements.
+     * Prüft direkt über das Repository ohne den Achievement-Manager.
+     *
+     * @param totalSteps Die Gesamtanzahl der Schritte
      */
     suspend fun checkAndUnlockStepAchievementsSync(totalSteps: Int) {
-        // Direkt über Repository - synchron
         val allAchievements = achievementRepository.getAllAchievementsSync()
         val currentTime = System.currentTimeMillis()
 
@@ -167,8 +208,12 @@ class FitnessMilestoneController(
     }
 
     /**
-     * 🧪 TEST-METHODE: Synchrone Version für Goal-Achievements
-     * Wartet auf Completion der Operation
+     * Synchrone Version für Goal-Achievements.
+     * Verwendet Fallback-Werte falls der Achievement-Manager nicht verfügbar ist.
+     *
+     * @param dailySteps Die Schritte des aktuellen Tages
+     * @param weeklySteps Die Schritte der aktuellen Woche
+     * @param monthlySteps Die Schritte des aktuellen Monats
      */
     suspend fun checkAndUnlockGoalAchievementsSync(
         dailySteps: Int,
@@ -178,23 +223,23 @@ class FitnessMilestoneController(
         val allAchievements = achievementRepository.getAllAchievementsSync()
         val currentTime = System.currentTimeMillis()
 
-        // Hole die aktuellen Ziele (verwende echte SharedPreferences falls AchievementManager verfügbar)
+        // Hole die aktuellen Ziele mit Fallback-Werten
         val dailyGoal = if (achievementManager is com.tracking.stepforward.service.FitnessRewardManager) {
             achievementManager.getDailyStepGoal()
         } else {
-            10000 // Fallback
+            10000
         }
 
         val weeklyGoal = if (achievementManager is com.tracking.stepforward.service.FitnessRewardManager) {
             achievementManager.getWeeklyStepGoal()
         } else {
-            70000 // Fallback
+            70000
         }
 
         val monthlyGoal = if (achievementManager is com.tracking.stepforward.service.FitnessRewardManager) {
             achievementManager.getMonthlyStepGoal()
         } else {
-            300000 // Fallback
+            300000
         }
 
         allAchievements.forEach { achievement ->
@@ -214,8 +259,9 @@ class FitnessMilestoneController(
     }
 
     /**
-     * 🧪 TEST-METHODE: Synchrone Version für Streak-Achievements
-     * Wartet auf Completion der Operation
+     * Synchrone Version für Streak-Achievements.
+     *
+     * @param currentStreak Die aktuelle Streak-Anzahl
      */
     suspend fun checkAndUnlockStreakAchievementsSync(currentStreak: Int) {
         val allAchievements = achievementRepository.getAllAchievementsSync()
@@ -238,8 +284,9 @@ class FitnessMilestoneController(
     }
 
     /**
-     * 🧪 TEST-METHODE: Synchrone Version für manuelles Freischalten
-     * Wartet auf Completion der Operation
+     * Synchrone Version für manuelles Freischalten anhand der ID.
+     *
+     * @param achievementId Die ID des freizuschaltenden Achievements
      */
     suspend fun unlockAchievementManuallySync(achievementId: Long) {
         val currentTime = System.currentTimeMillis()
@@ -247,8 +294,9 @@ class FitnessMilestoneController(
     }
 
     /**
-     * 🧪 TEST-METHODE: Synchrone Version für manuelles Freischalten nach Titel
-     * Wartet auf Completion der Operation
+     * Synchrone Version für manuelles Freischalten anhand des Titels.
+     *
+     * @param title Der Titel des freizuschaltenden Achievements
      */
     suspend fun unlockAchievementByTitleSync(title: String) {
         val currentTime = System.currentTimeMillis()
@@ -256,32 +304,40 @@ class FitnessMilestoneController(
     }
 
     /**
-     * 🧪 TEST-METHODE: Synchrone Version für Achievement hinzufügen
-     * Wartet auf Completion der Operation
+     * Synchrone Version für das Hinzufügen eines neuen Achievements.
+     *
+     * @param fitnessMilestone Das hinzuzufügende Achievement
      */
     suspend fun addNewAchievementSync(fitnessMilestone: FitnessMilestone) {
         achievementRepository.insertAchievement(fitnessMilestone)
     }
 
     /**
-     * 🧪 TEST-METHODE: Synchrone Version für Achievement aktualisieren
-     * Wartet auf Completion der Operation
+     * Synchrone Version für das Aktualisieren eines Achievements.
+     *
+     * @param fitnessMilestone Das zu aktualisierende Achievement
      */
     suspend fun updateAchievementSync(fitnessMilestone: FitnessMilestone) {
         achievementRepository.updateAchievement(fitnessMilestone)
     }
 
     /**
-     * 🧪 TEST-METHODE: Synchrone Version für mehrere Achievements hinzufügen
-     * Wartet auf Completion der Operation
+     * Synchrone Version für das Hinzufügen mehrerer Achievements.
+     *
+     * @param fitnessMilestones Die Liste der hinzuzufügenden Achievements
      */
     suspend fun addMultipleAchievementsSync(fitnessMilestones: List<FitnessMilestone>) {
         achievementRepository.insertAllAchievements(fitnessMilestones)
     }
 
     /**
-     * 🧪 TEST-METHODE: Umfassende synchrone Achievement-Prüfung
-     * Führt alle Prüfungen synchron aus
+     * Umfassende synchrone Achievement-Prüfung für alle Kategorien.
+     *
+     * @param totalSteps Die Gesamtanzahl der Schritte
+     * @param currentStreak Die aktuelle Streak-Anzahl
+     * @param dailySteps Die Schritte des aktuellen Tages
+     * @param weeklySteps Die Schritte der aktuellen Woche
+     * @param monthlySteps Die Schritte des aktuellen Monats
      */
     suspend fun checkAllAchievementsSync(
         totalSteps: Int,
@@ -290,7 +346,6 @@ class FitnessMilestoneController(
         weeklySteps: Int,
         monthlySteps: Int
     ) {
-        // Alle Prüfungen synchron ausführen
         checkAndUnlockStepAchievementsSync(totalSteps)
         checkAndUnlockStreakAchievementsSync(currentStreak)
         checkAndUnlockGoalAchievementsSync(dailySteps, weeklySteps, monthlySteps)

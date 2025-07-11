@@ -25,9 +25,19 @@ import com.tracking.stepforward.service.UserSettingsManager
 import com.tracking.stepforward.service.ActivityTrackingManager
 import kotlinx.coroutines.launch
 
+/**
+ * ViewModel für das Home-Fragment mit integriertem Schritt-Tracking und Achievement-System.
+ * Verwaltet Live-Schrittzählung, automatische Kalorien-/Distanzberechnung, Server-Uploads
+ * und Achievement-Freischaltung basierend auf Aktivitätsdaten.
+ *
+ * Implementiert OnStepCountListener für Real-Time-Updates vom Schrittsensor und koordiniert
+ * das Zusammenspiel zwischen UI-Layer, Business-Logic und Datenpersistierung.
+ *
+ * @param application Application-Kontext für Service-Initialisierung
+ */
 class HomeViewModel(application: Application) : AndroidViewModel(application), DailyActivityController.OnStepCountListener {
 
-    // LiveData für die UI
+    // LiveData für UI-Bindung
     private val _steps = MutableLiveData<Int>()
     val steps: LiveData<Int> = _steps
 
@@ -37,47 +47,44 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), D
     private val _distance = MutableLiveData<String>()
     val distance: LiveData<String> = _distance
 
-    // LiveData für das dynamische Tagesziel
     private val _dailyStepGoal = MutableLiveData<Int>()
     val dailyStepGoal: LiveData<Int> = _dailyStepGoal
 
-    // Upload status LiveData
     private val _uploadStatus = MutableLiveData<Pair<Boolean, String>>()
     val uploadStatus: LiveData<Pair<Boolean, String>> = _uploadStatus
 
+    // Controller und Service-Abhängigkeiten
     private val settingsController: IUserPreferenceController = UserPreferenceController(application.applicationContext)
-
-    // Services und Controller mit Interfaces
     private val activityTrackingManager: IActivityTrackingManager = ActivityTrackingManager(application.applicationContext)
     private val dailyActivityController: IDailyActivityController = DailyActivityController(application.applicationContext, activityTrackingManager)
     private val preferencesManager: IUserSettingsManager = UserSettingsManager(application.applicationContext)
     private val dailyActivityRepository: IDailyActivityRepository = DailyActivityRepository()
 
-    // Achievement-Komponenten initialisieren*
+    // Achievement-System-Komponenten
     private val database = FitnessMilestoneDatabase.getDatabase(application.applicationContext)
     private val fitnessMilestoneRepository: IFitnessMilestoneRepository = FitnessMilestoneRepository(database.achievementDao())
     private val fitnessRewardManager: IFitnessRewardManager = FitnessRewardManager(application.applicationContext, fitnessMilestoneRepository)
     private val fitnessMilestoneController: IFitnessMilestoneController = FitnessMilestoneController(fitnessMilestoneRepository, fitnessRewardManager)
 
-    // Konfigurationswerte
+    // Berechnungskonstanten für metabolische Daten
     private val CALORIES_PER_STEP = 0.04 // Durchschnittlicher Kalorienverbrauch pro Schritt
     private val METERS_PER_STEP = 0.75 // Durchschnittliche Schrittlänge in Metern
 
     private val TAG = "HomeViewModel"
 
+    /**
+     * Initialisiert ViewModel mit Standard-Werten und startet Datenbank-Monitoring.
+     * Lädt Tagesziel und konfiguriert LiveData-Observer für automatische UI-Updates.
+     */
     init {
-        // Initial mit 0 Schritten starten
         updateStepData(0)
-
-        // Tagesziel laden und setzen
         loadDailyStepGoal()
-
-        // Datenbank direkt beobachten für Schrittaktualisierungen
         observeStepDatabase()
     }
 
     /**
-     * Lädt das aktuelle Tagesziel aus den Preferences
+     * Lädt das aktuelle Tagesziel aus den Benutzereinstellungen.
+     * Aktualisiert LiveData für UI-Synchronisation.
      */
     private fun loadDailyStepGoal() {
         val goal = preferencesManager.getDailyStepGoal()
@@ -86,17 +93,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), D
     }
 
     /**
-     * Aktualisiert das Tagesziel (wird vom Fragment aufgerufen wenn sich Goals ändern)
+     * Aktualisiert das Tagesziel aus den Einstellungen.
+     * Wird vom Fragment aufgerufen bei möglichen Goal-Änderungen.
      */
     fun refreshDailyStepGoal() {
         loadDailyStepGoal()
     }
 
     /**
-     * Beginnt mit der Schrittezählung und registriert den Listener
+     * Startet Schrittzählung und registriert ViewModel als Step-Listener.
+     * Prüft Schrittsensor-Verfügbarkeit vor Aktivierung.
      */
     fun startStepCounting() {
-        // Wenn ein Schrittsensor vorhanden ist, Zählung starten
         if (dailyActivityController.hasStepSensor()) {
             dailyActivityController.startCounting(this)
             Log.d(TAG, "ViewModel als StepController-Listener registriert")
@@ -104,7 +112,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), D
     }
 
     /**
-     * Beendet die Schrittezählung und entfernt den Listener
+     * Beendet Schrittzählung vollständig und entfernt alle Listener.
+     * Für komplettes Tracking-Shutdown bei ViewModel-Destroy.
      */
     fun stopStepCounting() {
         dailyActivityController.stopCounting()
@@ -112,7 +121,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), D
     }
 
     /**
-     * Entfernt den Listener, lässt aber die Zählung weiterlaufen
+     * Entfernt Step-Listener bei aktiver Hintergrund-Zählung.
+     * Für Fragment-Pause ohne Tracking-Unterbrechung.
      */
     fun unregisterStepListener() {
         dailyActivityController.stopCounting()
@@ -120,42 +130,44 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), D
     }
 
     /**
-     * IStepController.OnStepCountListener Implementierung
-     * Wird nur aufgerufen, wenn der Schrittsensor aktiv neue Schritte registriert
+     * Callback-Implementierung für Schrittsensor-Updates.
+     * Wird bei Real-Time-Schrittzähler-Änderungen vom Controller aufgerufen.
+     *
+     * @param steps Neue Schrittanzahl vom Sensor
      */
     override fun onStepCountChanged(steps: Int) {
         Log.d(TAG, "onStepCountChanged aufgerufen mit $steps Schritten")
-        // Keine direkte UI-Aktualisierung mehr - wir verlassen uns auf die Datenbank
-        // Die Schritte werden vom StepController in der Datenbank gespeichert
-        // und dann über den Observer aktualisiert
+        // UI-Updates erfolgen über Datenbank-Observer für konsistente Datenhaltung
     }
 
     /**
-     * Beobachtet die Schrittdatenbank für Änderungen
-     * Dieser Ansatz ist identisch mit dem im HistoryViewModel
+     * Konfiguriert Datenbank-Observer für automatische UI-Updates bei Schritt-Änderungen.
+     * Verwendet gleichen Ansatz wie HistoryViewModel für konsistente Datenquelle.
      */
     private fun observeStepDatabase() {
-        // StepManager beobachten für Schrittaktualisierungen aus der Datenbank
         activityTrackingManager.getTodayStepData().observeForever { stepDataList ->
             val totalSteps = stepDataList.sumOf { it.steps }
             Log.d(TAG, "LiveData aus DB geladen: $totalSteps Schritte insgesamt")
             updateStepData(totalSteps)
 
-            // WICHTIG: Hier Achievements prüfen bei jeder Schrittaktualisierung
+            // Achievement-Prüfung bei jeder Schritt-Aktualisierung
             checkAchievements(totalSteps)
         }
     }
 
     /**
-     * Prüft und entsperrt neue Achievements basierend auf Schritten
+     * Prüft und schaltet neue Achievements basierend auf aktueller Aktivität frei.
+     * Berücksichtigt sowohl Schritt-basierte als auch Streak-basierte Achievements.
+     *
+     * @param totalSteps Aktuelle Gesamtschrittzahl für Achievement-Validierung
      */
     private fun checkAchievements(totalSteps: Int) {
         viewModelScope.launch {
             try {
-                // Schritt-basierte Achievements über Controller prüfen
+                // Schritt-Meilensteine prüfen
                 fitnessMilestoneController.checkAndUnlockStepAchievements(totalSteps)
 
-                // Streak-basierte Achievements prüfen
+                // Streak-basierte Achievements validieren
                 val currentStreak = preferencesManager.getCurrentStreak()
                 fitnessMilestoneController.checkAndUnlockStreakAchievements(currentStreak)
 
@@ -167,24 +179,27 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), D
     }
 
     /**
-     * Aktualisiert alle von den Schritten abhängigen Daten
+     * Berechnet und aktualisiert alle von Schritten abhängigen Metriken.
+     * Umfasst Kalorien-Berechnung und Distanz-Formatierung für UI-Anzeige.
+     *
+     * @param steps Aktuelle Schrittanzahl für Berechnungen
      */
     private fun updateStepData(steps: Int) {
-        // Schritte aktualisieren
         _steps.postValue(steps)
 
-        // Kalorien berechnen und aktualisieren
+        // Metabolische Berechnung: Kalorien
         val calories = (steps * CALORIES_PER_STEP).toInt()
         _calories.postValue(calories)
 
-        // Distanz berechnen und aktualisieren (in km mit einer Dezimalstelle)
+        // Distanz-Berechnung und Formatierung
         val distanceKm = steps * METERS_PER_STEP / 1000
         val formattedDistance = String.format("%.1f", distanceKm)
         _distance.postValue(formattedDistance)
     }
 
     /**
-     * Lädt die aktuellen Schritte auf den Server hoch
+     * Startet Server-Upload der aktuellen Schrittdaten mit Validierung.
+     * Prüft Benutzerdaten-Vollständigkeit vor Upload-Versuch.
      */
     fun uploadStepsToServer() {
         val firstName = preferencesManager.getFirstName()
@@ -205,29 +220,33 @@ class HomeViewModel(application: Application) : AndroidViewModel(application), D
     }
 
     /**
-     * Gibt das aktuelle Schrittziel zurück (für Abwärtskompatibilität)
+     * Liefert aktuelles Schrittziel für Rückwärtskompatibilität.
+     *
+     * @return Aktuelles Tagesziel oder Fallback-Wert aus Preferences
      */
     fun getStepGoal(): Int {
         return _dailyStepGoal.value ?: preferencesManager.getDailyStepGoal()
     }
 
     /**
-     * Gibt Zugriff auf den AchievementController für andere Komponenten
+     * Stellt Achievement-Controller für externe Komponenten bereit.
+     *
+     * @return IFitnessMilestoneController für Achievement-Operationen
      */
     fun getAchievementController(): IFitnessMilestoneController {
         return fitnessMilestoneController
     }
 
     /**
-     * Clean-up beim Löschen des ViewModels
+     * ViewModel-Cleanup bei Destroy mit Ressourcen-Freigabe.
+     * Stoppt Tracking-Services und entfernt Observer zur Memory-Leak-Vermeidung.
      */
     override fun onCleared() {
         super.onCleared()
 
-        // StepController stopppen
         dailyActivityController.stopCounting()
 
-        // LiveData Observer entfernen - wichtig um Memory Leaks zu vermeiden!
+        // LiveData-Observer-Cleanup zur Memory-Leak-Vermeidung
         activityTrackingManager.getTodayStepData().removeObserver { }
     }
 }

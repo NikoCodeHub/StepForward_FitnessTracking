@@ -19,7 +19,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class FitnessRewardManager(
+/**
+ * Service-Klasse für die Verwaltung von Fitness-Belohnungen und Achievement-System.
+ * Verwaltet automatische Achievement-Freischaltung, Benachrichtigungen und Level-System
+ * basierend auf Schrittzahlen und benutzerdefinierten Zielen.
+ *
+ * @param context Android-Kontext für System-Services und UI-Interaktionen
+ * @param achievementRepository Repository für Achievement-Datenbankoperationen
+ */
+open class FitnessRewardManager(
     private val context: Context,
     private val achievementRepository: IFitnessMilestoneRepository
 ) : IFitnessRewardManager {
@@ -32,24 +40,47 @@ class FitnessRewardManager(
         private const val NOTIFICATION_ID = 1001
     }
 
+    /**
+     * Lädt alle Achievements als LiveData.
+     *
+     * @return LiveData mit Liste aller FitnessMilestone-Objekte
+     */
     override fun getAllAchievements(): LiveData<List<FitnessMilestone>> {
         return achievementRepository.getAllAchievements()
     }
 
+    /**
+     * Lädt alle freigeschalteten Achievements als LiveData.
+     *
+     * @return LiveData mit Liste der freigeschalteten FitnessMilestone-Objekte
+     */
     override fun getUnlockedAchievements(): LiveData<List<FitnessMilestone>> {
         return achievementRepository.getUnlockedAchievements()
     }
 
+    /**
+     * Lädt alle gesperrten Achievements als LiveData.
+     *
+     * @return LiveData mit Liste der gesperrten FitnessMilestone-Objekte
+     */
     override fun getLockedAchievements(): LiveData<List<FitnessMilestone>> {
         return achievementRepository.getLockedAchievements()
     }
 
+    /**
+     * Lädt die Anzahl freigeschalteter Achievements als LiveData.
+     *
+     * @return LiveData mit Anzahl der freigeschalteten Achievements
+     */
     override fun getUnlockedAchievementCount(): LiveData<Int> {
         return achievementRepository.getUnlockedAchievementCount()
     }
 
     /**
-     * Check if any new achievements should be unlocked based on the current step count
+     * Prüft automatisch neue Achievements basierend auf aktueller Gesamtschrittzahl.
+     * Schaltet gefundene Achievements frei und zeigt Popup-Benachrichtigungen an.
+     *
+     * @param totalSteps Aktuelle Gesamtschrittzahl für Achievement-Prüfung
      */
     override fun checkForNewAchievements(totalSteps: Int) {
         ioScope.launch {
@@ -58,59 +89,52 @@ class FitnessRewardManager(
             if (newlyUnlockedAchievements.isNotEmpty()) {
                 val currentTime = System.currentTimeMillis()
 
-                // Unlock achievements in the database
                 for (achievement in newlyUnlockedAchievements) {
                     achievementRepository.unlockAchievement(achievement.id, currentTime)
 
-                    // Show popup and notification on Main thread
+                    // UI-Updates auf Main Thread ausführen
                     withContext(Dispatchers.Main) {
-                        // ✨ Pebbles-Popup anzeigen (jetzt auf Main Thread)
                         if (context is FragmentActivity) {
                             PebblesInteractionManager.showAchievementCongrats(context, achievement.title)
                         }
 
-                        // Show notification if enabled
                         if (preferencesManager.getWarningsEnabled()) {
                             showAchievementNotification(achievement)
                         }
                     }
                 }
 
-                // Calculate user level based on unlocked achievements
                 updateUserLevel()
             }
         }
     }
 
     /**
-     * Check if streak-based achievements should be unlocked with DYNAMIC goal consideration
+     * Prüft Streak-basierte Achievements mit dynamischen Zielen.
+     * Berücksichtigt benutzerdefinierte Tages-, Wochen- und Monatsziele.
+     *
+     * @param currentStreak Aktuelle Streak-Länge in Tagen
      */
     override fun checkStreakAchievements(currentStreak: Int) {
         ioScope.launch {
-            // ✨ NEUE LOGIK: Berücksichtigt dynamische Ziele für Streak-Achievements
             val dailyGoal = preferencesManager.getDailyStepGoal()
             val weeklyGoal = preferencesManager.getWeeklyStepGoal()
             val monthlyGoal = preferencesManager.getMonthlyStepGoal()
 
             when (currentStreak) {
-                3 -> {
-                    // Prüfe, ob das "Consistent Stepper" Achievement bereits entsprechend aktualisiert wurde
-                    updateStreakAchievementForDynamicGoal("Consistent Stepper", dailyGoal * 3)
-                }
-                7 -> {
-                    // Für 7-Tage Streak verwende das wöchentliche Ziel
-                    updateStreakAchievementForDynamicGoal("Week-Long Warrior", weeklyGoal)
-                }
-                30 -> {
-                    // Für 30-Tage Streak verwende das monatliche Ziel
-                    updateStreakAchievementForDynamicGoal("Marathon Month", monthlyGoal)
-                }
+                3 -> updateStreakAchievementForDynamicGoal("Consistent Stepper", dailyGoal * 3)
+                7 -> updateStreakAchievementForDynamicGoal("Week-Long Warrior", weeklyGoal)
+                30 -> updateStreakAchievementForDynamicGoal("Marathon Month", monthlyGoal)
             }
         }
     }
 
     /**
-     * ✨ NEUE METHODE: Aktualisiert Streak-Achievements basierend auf dynamischen Zielen
+     * Aktualisiert Streak-Achievements basierend auf dynamischen Benutzerzielen.
+     * Prüft ob Benutzer genügend Schritte für Achievement-Freischaltung erreicht hat.
+     *
+     * @param achievementTitle Titel des zu prüfenden Achievements
+     * @param requiredSteps Erforderliche Schrittanzahl basierend auf Benutzerzielen
      */
     private suspend fun updateStreakAchievementForDynamicGoal(achievementTitle: String, requiredSteps: Int) {
         withContext(Dispatchers.IO) {
@@ -118,30 +142,24 @@ class FitnessRewardManager(
                 val achievement = achievementRepository.getAchievementByTitle(achievementTitle)
 
                 achievement?.let {
-                    // Prüfe, ob das Achievement noch nicht freigeschaltet ist
                     if (!it.isUnlocked) {
-                        // ✨ Dynamische Prüfung: Verwende aktuelle Ziele statt fest kodierte Werte
                         val currentTotalSteps = preferencesManager.getTotalSteps()
 
-                        // Prüfe ob der Nutzer genug Schritte für dieses Achievement hat
                         if (currentTotalSteps >= requiredSteps) {
                             val currentTime = System.currentTimeMillis()
                             val rowsUpdated = achievementRepository.unlockAchievementByTitle(achievementTitle, currentTime)
 
                             if (rowsUpdated > 0) {
-                                // ✨ Popup und Notification auf Main Thread anzeigen
                                 withContext(Dispatchers.Main) {
                                     if (context is FragmentActivity) {
                                         PebblesInteractionManager.showAchievementCongrats(context, it.title)
                                     }
 
-                                    // Show notification if enabled
                                     if (preferencesManager.getWarningsEnabled()) {
                                         showAchievementNotification(it)
                                     }
                                 }
 
-                                // Update user level
                                 updateUserLevel()
                             }
                         }
@@ -154,7 +172,11 @@ class FitnessRewardManager(
     }
 
     /**
-     * Spezielle Überprüfung für Goal-basierte Achievements
+     * Prüft zielbasierte Achievements gegen benutzerdefinierte Tages-, Wochen- und Monatsziele.
+     *
+     * @param dailySteps Schritte des aktuellen Tages
+     * @param weeklySteps Schritte der aktuellen Woche
+     * @param monthlySteps Schritte des aktuellen Monats
      */
     override fun checkGoalBasedAchievements(dailySteps: Int, weeklySteps: Int, monthlySteps: Int) {
         ioScope.launch {
@@ -162,17 +184,14 @@ class FitnessRewardManager(
             val weeklyGoal = preferencesManager.getWeeklyStepGoal()
             val monthlyGoal = preferencesManager.getMonthlyStepGoal()
 
-            // Prüfe Daily Goal Achievement
             if (dailySteps >= dailyGoal) {
                 unlockSpecificAchievement("Daily Goal Achieved")
             }
 
-            // Prüfe Weekly Goal Achievement
             if (weeklySteps >= weeklyGoal) {
                 unlockSpecificAchievement("Weekly Warrior")
             }
 
-            // Prüfe Monthly Goal Achievement
             if (monthlySteps >= monthlyGoal) {
                 unlockSpecificAchievement("Monthly Milestone")
             }
@@ -180,29 +199,41 @@ class FitnessRewardManager(
     }
 
     /**
-     * Holt das tägliche Schrittziel aus SharedPreferences
+     * Lädt das benutzerdefinierte tägliche Schrittziel.
+     *
+     * @return Tägliches Schrittziel, Standard: 10.000 Schritte
      */
     override fun getDailyStepGoal(): Int {
         val sharedPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        return sharedPrefs.getInt("daily_goal", 10000) // Standard: 10.000 Schritte
+        return sharedPrefs.getInt("daily_goal", 10000)
     }
 
     /**
-     * Holt das wöchentliche Schrittziel aus SharedPreferences
+     * Lädt das benutzerdefinierte wöchentliche Schrittziel.
+     *
+     * @return Wöchentliches Schrittziel, Standard: 70.000 Schritte
      */
     override fun getWeeklyStepGoal(): Int {
         val sharedPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        return sharedPrefs.getInt("weekly_goal", 70000) // Standard: 70.000 Schritte
+        return sharedPrefs.getInt("weekly_goal", 70000)
     }
 
     /**
-     * Holt das monatliche Schrittziel aus SharedPreferences
+     * Lädt das benutzerdefinierte monatliche Schrittziel.
+     *
+     * @return Monatliches Schrittziel, Standard: 300.000 Schritte
      */
     override fun getMonthlyStepGoal(): Int {
         val sharedPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-        return sharedPrefs.getInt("monthly_goal", 300000) // Standard: 300.000 Schritte
+        return sharedPrefs.getInt("monthly_goal", 300000)
     }
 
+    /**
+     * Schaltet ein spezifisches Achievement anhand des Titels frei.
+     * Zeigt bei Erfolg Popup und Benachrichtigung an.
+     *
+     * @param title Titel des freizuschaltenden Achievements
+     */
     private suspend fun unlockSpecificAchievement(title: String) {
         withContext(Dispatchers.IO) {
             try {
@@ -214,19 +245,16 @@ class FitnessRewardManager(
                         val rowsUpdated = achievementRepository.unlockAchievementByTitle(title, currentTime)
 
                         if (rowsUpdated > 0) {
-                            // ✨ Popup und Notification auf Main Thread anzeigen
                             withContext(Dispatchers.Main) {
                                 if (context is FragmentActivity) {
                                     PebblesInteractionManager.showAchievementCongrats(context, it.title)
                                 }
 
-                                // Show notification if enabled
                                 if (preferencesManager.getWarningsEnabled()) {
                                     showAchievementNotification(it)
                                 }
                             }
 
-                            // Update user level
                             updateUserLevel()
                         }
                     }
@@ -237,19 +265,22 @@ class FitnessRewardManager(
         }
     }
 
+    /**
+     * Aktualisiert das Benutzerlevel basierend auf freigeschalteten Achievements.
+     * Berechnet neues Level (alle 2 Achievements = +1 Level) und zeigt Level-Up-Popup an.
+     */
     private suspend fun updateUserLevel() {
         withContext(Dispatchers.IO) {
             try {
                 val unlockedCount = achievementRepository.getUnlockedAchievementCountSync()
 
-                // Simple level calculation: Level increases with every 2 achievements unlocked
+                // Level-Berechnung: Alle 2 Achievements erhöhen das Level um 1
                 val newLevel = (unlockedCount / 2) + 1
                 val currentLevel = preferencesManager.getUserLevel()
 
                 if (newLevel > currentLevel) {
                     preferencesManager.updateUserLevel(newLevel)
 
-                    // ✨ Pebbles Level-Up Popup auf Main Thread anzeigen
                     withContext(Dispatchers.Main) {
                         if (context is FragmentActivity) {
                             PebblesInteractionManager.showLevelUp(context, newLevel)
@@ -262,10 +293,16 @@ class FitnessRewardManager(
         }
     }
 
+    /**
+     * Zeigt eine System-Benachrichtigung für freigeschaltete Achievements an.
+     * Erstellt Notification Channel für Android O+ und PendingIntent für Activity-Start.
+     *
+     * @param fitnessMilestone Das freigeschaltete Achievement für die Benachrichtigung
+     */
     private fun showAchievementNotification(fitnessMilestone: FitnessMilestone) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        // Create notification channel for Android O and above
+        // Notification Channel für Android O+ erstellen
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 NOTIFICATION_CHANNEL_ID,
@@ -276,7 +313,6 @@ class FitnessRewardManager(
             notificationManager.createNotificationChannel(channel)
         }
 
-        // Create intent to launch AchievementsActivity when notification is tapped
         val intent = Intent(context, FitnessMilestonesActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -285,9 +321,8 @@ class FitnessRewardManager(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // Build notification
         val notification = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_refresh) // Replace with appropriate icon
+            .setSmallIcon(R.drawable.ic_refresh)
             .setContentTitle("New Achievement Unlocked!")
             .setContentText("${fitnessMilestone.title}: ${fitnessMilestone.description}")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -295,7 +330,6 @@ class FitnessRewardManager(
             .setAutoCancel(true)
             .build()
 
-        // Show notification
         notificationManager.notify(NOTIFICATION_ID, notification)
     }
 }

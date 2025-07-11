@@ -19,6 +19,13 @@ import com.tracking.stepforward.R
 import com.tracking.stepforward.databinding.ActivityMainBinding
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
+/**
+ * Main-Activity der App. Kümmert sich um:
+ * - Erst-Start-Dialog (Welcome / Welcome Back)
+ * - Einrichtung der Bottom-Navigation
+ * - Initialisierung des ActivityTrackingManager
+ * - Prüfung und Anforderung notwendiger Berechtigungen
+ */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -26,37 +33,44 @@ class MainActivity : AppCompatActivity() {
     private val FOREGROUND_SERVICE_REQUEST_CODE = 101
     private lateinit var activityTrackingManager: ActivityTrackingManager
 
-    // Name und Schlüssel für SharedPreferences
+    // SharedPreferences-Schlüssel für den Erststart
     private val PREFS_NAME = "app_prefs"
     private val KEY_FIRST_START = "isFirstStart"
 
+    /**
+     * Wird beim Start der Activity aufgerufen.
+     * Versteckt die ActionBar, zeigt Begrüßung, richtet Navigation ein,
+     * initialisiert den Tracking-Manager und prüft Berechtigungen.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (supportActionBar != null) {
-            supportActionBar?.hide()
-        }
+        supportActionBar?.hide()
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // SharedPreferences laden
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val isFirstStart = prefs.getBoolean(KEY_FIRST_START, true)
 
         if (isFirstStart) {
-            // Erster Start: Welcome
             PebblesInteractionManager.showWelcome(this)
-            // Flag setzen, damit es beim nächsten Mal welcome_back heißt
             prefs.edit()
                 .putBoolean(KEY_FIRST_START, false)
                 .apply()
         } else {
-            // Alle weiteren Starts: Welcome Back
             PebblesInteractionManager.showWelcomeBack(this)
         }
 
-        // Navigation setup
+        setupNavigation()
+        activityTrackingManager = ActivityTrackingManager(this)
+        checkAndRequestPermissions()
+    }
+
+    /**
+     * Richtet BottomNavigationView und ActionBar mit NavController ein.
+     */
+    private fun setupNavigation() {
         val navView: BottomNavigationView = binding.navView
         val navController = findNavController(R.id.nav_host_fragment_activity_main)
         val appBarConfiguration = AppBarConfiguration(
@@ -68,32 +82,30 @@ class MainActivity : AppCompatActivity() {
         )
         setupActionBarWithNavController(navController, appBarConfiguration)
         navView.setupWithNavController(navController)
-
-        // StepManager initialisieren
-        activityTrackingManager = ActivityTrackingManager(this)
-
-        // Berechtigungen prüfen und anfordern
-        checkAndRequestPermissions()
     }
 
+    /**
+     * Prüft erforderliche Berechtigungen (Activity Recognition, Foreground Service)
+     * und fordert sie bei Bedarf an.
+     */
     private fun checkAndRequestPermissions() {
         val permissionsToRequest = mutableListOf<String>()
 
-        // Ab Android 10 (API 29) benötigen wir ACTIVITY_RECOGNITION
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
             ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.ACTIVITY_RECOGNITION
-            ) != PackageManager.PERMISSION_GRANTED) {
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
             permissionsToRequest.add(Manifest.permission.ACTIVITY_RECOGNITION)
         }
 
-        // Ab Android 9 (API 28) benötigen wir FOREGROUND_SERVICE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
             ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.FOREGROUND_SERVICE
-            ) != PackageManager.PERMISSION_GRANTED) {
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
             permissionsToRequest.add(Manifest.permission.FOREGROUND_SERVICE)
         }
 
@@ -106,6 +118,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Callback für das Ergebnis der Berechtigungsanfrage.
+     * Informiert den Nutzer, ob alle Berechtigungen erteilt wurden.
+     */
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
@@ -130,8 +146,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Wird beim Zerstören der Activity aufgerufen.
+     * Foreground-Service bleibt aktiv, daher keine Stopp-Logik hier.
+     */
     override fun onDestroy() {
         super.onDestroy()
-        // StepManager nicht stoppen, da er als Foreground-Service läuft
+        // Intentionally left empty: ActivityTrackingManager läuft als Foreground-Service weiter
     }
 }

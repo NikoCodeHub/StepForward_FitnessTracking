@@ -1,14 +1,17 @@
 package com.tracking.stepforward.repository
 
 /**
- * Interface für das Step-Repository, um lose Kopplung und Testbarkeit zu ermöglichen.
+ * Interface für das Daily Activity Repository zur Verwaltung täglicher Aktivitätsdaten.
+ * Ermöglicht lose Kopplung und Testbarkeit durch Abstraktion der Server-Kommunikation.
  */
 interface IDailyActivityRepository {
+
     /**
-     * Uploads step data to the server
-     * @param name User's name
-     * @param steps Current step count
-     * @return Pair of success status and message
+     * Lädt Schritt-Daten zum Server hoch.
+     *
+     * @param name Benutzername für die Zuordnung der Daten
+     * @param steps Aktuelle Schrittanzahl
+     * @return Pair mit Erfolgsstatus (Boolean) und Statusnachricht (String)
      */
     suspend fun uploadSteps(name: String, steps: Int): Pair<Boolean, String>
 }

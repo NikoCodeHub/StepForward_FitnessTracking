@@ -7,17 +7,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Repository class to handle server communication
+ * Repository für die Kommunikation mit dem Server bezüglich täglicher Aktivitätsdaten.
+ * Kapselt API-Aufrufe und Fehlerbehandlung für Step-Upload-Operationen.
  */
 class DailyActivityRepository : IDailyActivityRepository {
     private val api = StepApiService.create()
     private val TAG = "StepRepository"
 
     /**
-     * Uploads step data to the server
-     * @param name User's name
-     * @param steps Current step count
-     * @return Pair of success status and message
+     * Lädt Schritt-Daten zum Server hoch.
+     *
+     * @param name Benutzername für die Zuordnung der Daten
+     * @param steps Aktuelle Schrittanzahl
+     * @return Pair mit Erfolgsstatus (Boolean) und Statusnachricht (String)
      */
     override suspend fun uploadSteps(name: String, steps: Int): Pair<Boolean, String> {
         return withContext(Dispatchers.IO) {

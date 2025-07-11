@@ -11,7 +11,11 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.tracking.stepforward.R
 
-
+/**
+ * Fragment zur Anzeige historischer Schrittdaten und Aktivitätscharts.
+ * Präsentiert Schrittstatistiken für verschiedene Zeiträume (Tag, Woche, Monat, Jahr, Gesamt)
+ * mit entsprechenden ProgressChart-Visualisierungen für detaillierte Zeitraumanalysen.
+ */
 class HistoryFragment : Fragment() {
 
     private lateinit var todayStepsTextView: TextView
@@ -22,13 +26,22 @@ class HistoryFragment : Fragment() {
 
     private lateinit var todayChartView: ProgressChart
     private lateinit var weekChartView: ProgressChart
-    private lateinit var monthChartView: ProgressChart  // FIXED: Hinzugefügt
+    private lateinit var monthChartView: ProgressChart
     private lateinit var yearChartView: ProgressChart
 
     private lateinit var viewModel: HistoryViewModel
 
     private val TAG = "HistoryFragment"
 
+    /**
+     * Erstellt und konfiguriert die Fragment-View mit allen UI-Elementen.
+     * Initialisiert TextViews für Schrittanzeigen und ProgressCharts für Visualisierungen.
+     *
+     * @param inflater LayoutInflater für View-Erstellung
+     * @param container Parent ViewGroup oder null
+     * @param savedInstanceState Gespeicherter Zustand oder null
+     * @return Inflated Fragment-View
+     */
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -36,19 +49,20 @@ class HistoryFragment : Fragment() {
     ): View? {
         val root = inflater.inflate(R.layout.fragment_history, container, false)
 
-        // UI-Elemente initialisieren
+        // TextViews für Schrittanzeigen initialisieren
         todayStepsTextView = root.findViewById(R.id.today_steps_value)
         weekStepsTextView = root.findViewById(R.id.week_steps_value)
         monthStepsTextView = root.findViewById(R.id.month_steps_value)
         yearStepsTextView = root.findViewById(R.id.year_steps_value)
         allTimeStepsTextView = root.findViewById(R.id.all_time_steps_value)
 
+        // ProgressCharts für verschiedene Zeiträume initialisieren
         todayChartView = root.findViewById(R.id.today_chart)
         weekChartView = root.findViewById(R.id.week_chart)
-        monthChartView = root.findViewById(R.id.month_chart)  // FIXED: Korrigiert
+        monthChartView = root.findViewById(R.id.month_chart)
         yearChartView = root.findViewById(R.id.year_chart)
 
-        // FIXED: Chart-Typen setzen
+        // Chart-Typen für entsprechende Datenvisualisierung konfigurieren
         todayChartView.setChartType(ProgressChart.ChartType.DAY)
         weekChartView.setChartType(ProgressChart.ChartType.WEEK)
         monthChartView.setChartType(ProgressChart.ChartType.MONTH)
@@ -57,26 +71,36 @@ class HistoryFragment : Fragment() {
         return root
     }
 
+    /**
+     * Initialisiert ViewModel und startet LiveData-Beobachtung nach View-Erstellung.
+     *
+     * @param view Die erstellte Fragment-View
+     * @param savedInstanceState Gespeicherter Zustand oder null
+     */
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // ViewModel initialisieren
         viewModel = ViewModelProvider(this).get(HistoryViewModel::class.java)
-
-        // LiveData beobachten
         observeViewModel()
     }
 
+    /**
+     * Lädt aktuelle Verlaufsdaten beim Wiederaufnehmen des Fragments.
+     * Stellt sicher, dass Daten nach Navigation oder App-Rückkehr aktuell sind.
+     */
     override fun onResume() {
         super.onResume()
         Log.d(TAG, "onResume aufgerufen")
 
-        // Daten laden
         viewModel.loadHistoryData()
     }
 
+    /**
+     * Konfiguriert LiveData-Observer für alle Schrittdaten und Chart-Daten.
+     * Bindet ViewModel-Daten an entsprechende UI-Elemente und behandelt Fehlermeldungen.
+     */
     private fun observeViewModel() {
-        // Beobachte Tages-Schrittdaten
+        // Tägliche Schrittdaten und stündliche Chart-Daten
         viewModel.todaySteps.observe(viewLifecycleOwner) { steps ->
             todayStepsTextView.text = steps
         }
@@ -85,7 +109,7 @@ class HistoryFragment : Fragment() {
             todayChartView.setChartData(hourlyData)
         }
 
-        // Beobachte Wochen-Schrittdaten
+        // Wöchentliche Schrittdaten und tägliche Chart-Daten für die Woche
         viewModel.weekSteps.observe(viewLifecycleOwner) { steps ->
             weekStepsTextView.text = steps
         }
@@ -94,16 +118,16 @@ class HistoryFragment : Fragment() {
             weekChartView.setChartData(dailyData)
         }
 
-        // FIXED: Beobachte Monat-Schrittdaten korrekt
+        // Monatliche Schrittdaten und tägliche Chart-Daten für den Monat
         viewModel.monthSteps.observe(viewLifecycleOwner) { steps ->
-            monthStepsTextView.text = steps  // FIXED: Korrigiert von weekStepsTextView
+            monthStepsTextView.text = steps
         }
 
         viewModel.monthDailyData.observe(viewLifecycleOwner) { dailyData ->
-            monthChartView.setChartData(dailyData)  // FIXED: Korrigiert von weekChartView
+            monthChartView.setChartData(dailyData)
         }
 
-        // Beobachte Jahres-Schrittdaten
+        // Jährliche Schrittdaten und monatliche Chart-Daten für das Jahr
         viewModel.yearSteps.observe(viewLifecycleOwner) { steps ->
             yearStepsTextView.text = steps
         }
@@ -112,14 +136,12 @@ class HistoryFragment : Fragment() {
             yearChartView.setChartData(monthlyData)
         }
 
-        // Beobachte Gesamtzeitdaten
+        // Gesamte Schrittdaten über alle Zeiträume
         viewModel.allTimeSteps.observe(viewLifecycleOwner) { steps ->
             allTimeStepsTextView.text = steps
         }
 
-        // REMOVED: All-Time Chart entfernt, da es im Layout nicht mehr existiert
-
-        // Fehler beobachten
+        // Fehlerbehandlung mit Toast-Anzeige
         viewModel.errorMessage.observe(viewLifecycleOwner) { errorMsg ->
             if (errorMsg.isNotEmpty()) {
                 Toast.makeText(context, errorMsg, Toast.LENGTH_SHORT).show()

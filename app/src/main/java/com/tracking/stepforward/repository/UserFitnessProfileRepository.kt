@@ -9,8 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Repository-Implementierung für die Verwaltung von Gesundheitsdaten.
- * Fungiert als Abstraktionsschicht zwischen der UI und der Datenbank.
+ * Repository-Implementierung für die Verwaltung von Benutzerfitness-Profilen.
+ * Fungiert als Abstraktionsschicht zwischen UI und Datenschicht mit zusätzlichen Convenience-Methoden.
+ *
+ * @param context Android-Kontext für Datenbankinitialisierung
  */
 class UserFitnessProfileRepository(context: Context) : IUserFitnessProfileRepository {
 
@@ -19,28 +21,40 @@ class UserFitnessProfileRepository(context: Context) : IUserFitnessProfileReposi
     private val ioScope = CoroutineScope(Dispatchers.IO)
 
     /**
-     * Speichert oder aktualisiert Gesundheitsdaten in der Datenbank
+     * Speichert oder aktualisiert ein Benutzerfitness-Profil in der Datenbank.
+     *
+     * @param userFitnessProfile Das zu speichernde UserFitnessProfile-Objekt
      */
     override suspend fun saveHealthDetails(userFitnessProfile: UserFitnessProfile) {
         healthDetailsDao.insert(userFitnessProfile)
     }
 
     /**
-     * Ruft die aktuellen Gesundheitsdaten ab
+     * Lädt das aktuelle Benutzerfitness-Profil als LiveData.
+     *
+     * @return LiveData mit UserFitnessProfile-Objekt oder null falls nicht vorhanden
      */
     override fun getHealthDetails(): LiveData<UserFitnessProfile?> {
         return healthDetailsDao.getDetails()
     }
 
     /**
-     * Löscht alle Gesundheitsdaten aus der Datenbank
+     * Löscht alle Benutzerfitness-Profile aus der Datenbank.
      */
     override suspend fun deleteAllHealthDetails() {
         healthDetailsDao.deleteAll()
     }
 
     /**
-     * Erstellt neue Gesundheitsdaten basierend auf den übergebenen Parametern
+     * Erstellt ein neues UserFitnessProfile-Objekt basierend auf den übergebenen Parametern.
+     *
+     * @param firstName Vorname des Benutzers
+     * @param lastName Nachname des Benutzers
+     * @param age Alter in Jahren
+     * @param weight Gewicht in Kilogramm
+     * @param height Körpergröße in Zentimetern
+     * @param bloodType Blutgruppe (z.B. "A+", "O-")
+     * @return Neues UserFitnessProfile-Objekt mit den angegebenen Daten
      */
     override fun createHealthDetails(
         firstName: String,
@@ -61,7 +75,12 @@ class UserFitnessProfileRepository(context: Context) : IUserFitnessProfileReposi
     }
 
     /**
-     * Berechnet den BMI basierend auf Gewicht und Größe
+     * Berechnet den Body-Mass-Index basierend auf Gewicht und Körpergröße.
+     * Behandelt ungültige Eingaben durch Rückgabe von 0.0 bei Größe <= 0.
+     *
+     * @param weight Gewicht in Kilogramm
+     * @param height Körpergröße in Zentimetern
+     * @return BMI-Wert als Double, 0.0 bei ungültiger Größe
      */
     override fun calculateBMI(weight: Double, height: Double): Double {
         if (height <= 0) return 0.0
@@ -70,7 +89,10 @@ class UserFitnessProfileRepository(context: Context) : IUserFitnessProfileReposi
     }
 
     /**
-     * Hilfsmethode: Speichert Gesundheitsdaten asynchron
+     * Speichert ein Benutzerfitness-Profil asynchron ohne Suspend-Kontext.
+     * Convenience-Methode für Fire-and-Forget-Operationen.
+     *
+     * @param userFitnessProfile Das zu speichernde UserFitnessProfile-Objekt
      */
     fun saveHealthDetailsAsync(userFitnessProfile: UserFitnessProfile) {
         ioScope.launch {
@@ -79,7 +101,15 @@ class UserFitnessProfileRepository(context: Context) : IUserFitnessProfileReposi
     }
 
     /**
-     * Hilfsmethode: Erstellt und speichert Gesundheitsdaten in einem Schritt
+     * Erstellt und speichert ein Benutzerfitness-Profil in einem Schritt.
+     * Kombiniert createHealthDetails() und saveHealthDetailsAsync() für vereinfachte Nutzung.
+     *
+     * @param firstName Vorname des Benutzers
+     * @param lastName Nachname des Benutzers
+     * @param age Alter in Jahren
+     * @param weight Gewicht in Kilogramm
+     * @param height Körpergröße in Zentimetern
+     * @param bloodType Blutgruppe (z.B. "A+", "O-")
      */
     fun createAndSaveHealthDetails(
         firstName: String,

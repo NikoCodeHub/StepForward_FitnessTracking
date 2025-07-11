@@ -73,6 +73,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.preference.ktx)
+    implementation(libs.androidx.espresso.intents)
     androidTestImplementation(libs.junit.jupiter)
 
     kapt(libs.androidx.room.compiler)

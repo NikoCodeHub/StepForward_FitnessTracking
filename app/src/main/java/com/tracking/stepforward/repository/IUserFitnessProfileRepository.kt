@@ -4,37 +4,41 @@ import androidx.lifecycle.LiveData
 import com.tracking.stepforward.data.userProfile.UserFitnessProfile
 
 /**
- * Interface für die Gesundheitsdaten-Repository-Funktionalität.
- * Definiert die Methoden zur Verwaltung der Gesundheitsdaten in der Datenbank.
+ * Interface für das Benutzerfitness-Profil Repository zur Verwaltung von Benutzerdaten.
+ * Definiert Methoden für CRUD-Operationen und Berechnungslogik für Fitness-Profile.
+ * Ermöglicht lose Kopplung und Testbarkeit durch Abstraktion der Datenschicht.
  */
 interface IUserFitnessProfileRepository {
 
     /**
-     * Speichert oder aktualisiert Gesundheitsdaten in der Datenbank
-     * @param userFitnessProfile Die zu speichernden Gesundheitsdaten
+     * Speichert oder aktualisiert ein Benutzerfitness-Profil in der Datenbank.
+     *
+     * @param userFitnessProfile Das zu speichernde UserFitnessProfile-Objekt
      */
     suspend fun saveHealthDetails(userFitnessProfile: UserFitnessProfile)
 
     /**
-     * Ruft die aktuellen Gesundheitsdaten ab
-     * @return LiveData der Gesundheitsdaten oder null wenn keine vorhanden sind
+     * Lädt das aktuelle Benutzerfitness-Profil als LiveData.
+     *
+     * @return LiveData mit UserFitnessProfile-Objekt oder null falls nicht vorhanden
      */
     fun getHealthDetails(): LiveData<UserFitnessProfile?>
 
     /**
-     * Löscht alle Gesundheitsdaten aus der Datenbank
+     * Löscht alle Benutzerfitness-Profile aus der Datenbank.
      */
     suspend fun deleteAllHealthDetails()
 
     /**
-     * Erstellt neue Gesundheitsdaten basierend auf den übergebenen Parametern
-     * @param firstName Vorname
-     * @param lastName Nachname
-     * @param age Alter
-     * @param weight Gewicht in kg
-     * @param height Größe in cm
-     * @param bloodType Blutgruppe
-     * @return HealthDetails Objekt
+     * Erstellt ein neues UserFitnessProfile-Objekt basierend auf den übergebenen Parametern.
+     *
+     * @param firstName Vorname des Benutzers
+     * @param lastName Nachname des Benutzers
+     * @param age Alter in Jahren
+     * @param weight Gewicht in Kilogramm
+     * @param height Körpergröße in Zentimetern
+     * @param bloodType Blutgruppe (z.B. "A+", "O-")
+     * @return Neues UserFitnessProfile-Objekt mit den angegebenen Daten
      */
     fun createHealthDetails(
         firstName: String,
@@ -46,10 +50,11 @@ interface IUserFitnessProfileRepository {
     ): UserFitnessProfile
 
     /**
-     * Berechnet den BMI basierend auf Gewicht und Größe
-     * @param weight Gewicht in kg
-     * @param height Größe in cm
-     * @return BMI Wert
+     * Berechnet den Body-Mass-Index basierend auf Gewicht und Körpergröße.
+     *
+     * @param weight Gewicht in Kilogramm
+     * @param height Körpergröße in Zentimetern
+     * @return BMI-Wert als Double
      */
     fun calculateBMI(weight: Double, height: Double): Double
 }
